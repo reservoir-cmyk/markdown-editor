@@ -530,6 +530,20 @@ button:disabled { cursor: default; }
   accent-color: #3d795c;
 }
 .markdown .task-list-item input:disabled { opacity: 1; }
+.markdown .task-list-item input:not(:disabled) { cursor: pointer; }
+.markdown .preview-editable:hover { outline: 1px dashed var(--border); outline-offset: 2px; }
+.preview-edit-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--focus);
+  border-radius: 6px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.markdown td .preview-edit-field, .markdown th .preview-edit-field { min-inline-size: 120px; }
 .markdown .markdown-image {
   display: inline-block;
   max-inline-size: 100%;

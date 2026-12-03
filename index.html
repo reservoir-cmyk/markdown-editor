@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-7/98a/gYFgqrcYzMvav9g/eZtDV9V2s+ZfN4oUkyELQ=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -540,6 +540,20 @@ button:disabled { cursor: default; }
   accent-color: #3d795c;
 }
 .markdown .task-list-item input:disabled { opacity: 1; }
+.markdown .task-list-item input:not(:disabled) { cursor: pointer; }
+.markdown .preview-editable:hover { outline: 1px dashed var(--border); outline-offset: 2px; }
+.preview-edit-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--focus);
+  border-radius: 6px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.markdown td .preview-edit-field, .markdown th .preview-edit-field { min-inline-size: 120px; }
 .markdown .markdown-image {
   display: inline-block;
   max-inline-size: 100%;
@@ -4342,6 +4356,221 @@ window.renderMarkdown = (() => {
     if (dialog.open) renderGrid();
   });
   updateTableLabels();
+})();
+
+(() => {
+  'use strict';
+
+  // Bidirectional preview editing: the preview is wired back to the source
+  // through window.markdownSourceMap, and every write goes through editRange
+  // so tabs, dirty state, drafts, history, and undo share the normal path.
+  const { source, preview, editRange, announce } = window.markdownEditor;
+  const { text: t } = window.editorI18n;
+  const editableSelector = 'p[data-source-offset], h1[data-source-offset], h2[data-source-offset], '
+    + 'h3[data-source-offset], h4[data-source-offset], h5[data-source-offset], h6[data-source-offset]';
+  let editing = false;
+
+  function contentEnd(block) {
+    return block.start + source.value.slice(block.start, block.end).replace(/\n+$/, '').length;
+  }
+
+  function blockAt(offset, types) {
+    const { blocks } = window.markdownSourceMap(source.value);
+    return blocks.find((block) => block.start === offset && types.includes(block.type));
+  }
+
+  // Task checkboxes in rendered order match task markers in source order.
+  // Markers inside fenced code blocks render as text, so they are skipped.
+  function taskMarkers() {
+    const text = source.value;
+    const { blocks } = window.markdownSourceMap(text);
+    const codeRanges = blocks.filter((block) => block.type === 'code')
+      .map((block) => [block.start, contentEnd(block)]);
+    const markers = [];
+    let lineStart = 0;
+    for (const line of text.split('\n')) {
+      const match = line.match(/^((?:[ \t]*>[ \t]*)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[([ xX])\]/);
+      if (match && !codeRanges.some(([start, end]) => lineStart >= start && lineStart < end)) {
+        markers.push(lineStart + match[1].length + 1);
+      }
+      lineStart += line.length + 1;
+    }
+    return markers;
+  }
+
+  function wirePreview() {
+    const markers = taskMarkers();
+    preview.querySelectorAll('input[type="checkbox"]').forEach((box, index) => {
+      if (index >= markers.length) return;
+      box.disabled = false;
+      box.title = t('クリックで原文のチェックを切り替え', 'Click to toggle this task in the source');
+      box.addEventListener('change', () => {
+        const position = taskMarkers()[index];
+        if (position === undefined) return;
+        editRange(position, position + 1, box.checked ? 'x' : ' ', position + 1);
+        announce(box.checked
+          ? t('タスクを完了にしました。', 'Marked the task as complete.')
+          : t('タスクを未完了に戻しました。', 'Marked the task as incomplete.'));
+      });
+    });
+    for (const element of preview.querySelectorAll(editableSelector)) {
+      element.classList.add('preview-editable');
+      element.title = t('ダブルクリックでプレビューから編集', 'Double-click to edit from the preview');
+    }
+    for (const cell of preview.querySelectorAll('.table-scroll td, .table-scroll th')) {
+      cell.classList.add('preview-editable');
+      cell.title = t('ダブルクリックでセルを編集', 'Double-click to edit this cell');
+    }
+  }
+
+  function makeField(value, label) {
+    const field = document.createElement('textarea');
+    field.className = 'preview-edit-field';
+    field.value = value;
+    field.rows = Math.min(12, value.split('\n').length + 1);
+    field.setAttribute('aria-label', label);
+    return field;
+  }
+
+  function startBlockEdit(element) {
+    const block = blockAt(Number(element.dataset.sourceOffset), ['paragraph', 'heading']);
+    if (!block) return;
+    const end = contentEnd(block);
+    const original = source.value.slice(block.start, end);
+    editing = true;
+    const field = makeField(original, t('プレビューで編集中のブロック', 'Block being edited in the preview'));
+    element.replaceWith(field);
+    field.focus();
+    field.select();
+    let settled = false;
+    const finish = (commit) => {
+      if (settled) return;
+      settled = true;
+      editing = false;
+      const value = field.value.replace(/\n+$/, '');
+      if (!commit || value === original) {
+        field.replaceWith(element);
+        return;
+      }
+      if (source.value.slice(block.start, end) !== original) {
+        field.replaceWith(element);
+        announce(t('文書が変更されたため、編集を中止しました。', 'The document changed, so the edit was cancelled.'));
+        return;
+      }
+      editRange(block.start, end, value, block.start + value.length);
+      announce(t('プレビューから本文を更新しました。', 'Updated the document from the preview.'));
+    };
+    field.addEventListener('blur', () => finish(true));
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        finish(true);
+      }
+    });
+  }
+
+  function splitRow(line) {
+    const cells = [];
+    const firstContent = line.search(/\S/);
+    let start = 0;
+    for (const marker of line.matchAll(/(\\*)\|/g)) {
+      if (marker[1].length % 2 === 1) continue;
+      const end = marker.index + marker[0].length - 1;
+      if (end !== firstContent) cells.push(line.slice(start, end).trim());
+      start = end + 1;
+    }
+    if (start < line.trimEnd().length || !line.includes('|')) cells.push(line.slice(start).trim());
+    return cells.map((cell) => cell.replace(/\\\|/g, '|'));
+  }
+
+  function cellMarkdown(value) {
+    return value.trim().replace(/[\r\n]+/g, ' ').replace(/(\\*)\|/g, (_, backslashes) =>
+      backslashes.length % 2 ? `${backslashes}|` : `${backslashes}\\|`
+    );
+  }
+
+  function startCellEdit(cell) {
+    const wrapper = cell.closest('.table-scroll');
+    const block = wrapper && blockAt(Number(wrapper.dataset.sourceOffset), ['table']);
+    if (!block) return;
+    const token = block.token;
+    const column = cell.cellIndex;
+    const inHeader = cell.localName === 'th';
+    const row = inHeader ? -1 : [...cell.closest('tbody').rows].indexOf(cell.parentElement);
+    const original = inHeader ? token.header[column]?.text : token.rows[row]?.[column]?.text;
+    if (original === undefined) return;
+    const end = contentEnd(block);
+    const blockText = source.value.slice(block.start, end);
+    editing = true;
+    const saved = [...cell.childNodes];
+    const field = makeField(original, t('プレビューで編集中のセル', 'Cell being edited in the preview'));
+    field.classList.add('preview-edit-cell');
+    cell.replaceChildren(field);
+    field.focus();
+    field.select();
+    let settled = false;
+    const finish = (commit) => {
+      if (settled) return;
+      settled = true;
+      editing = false;
+      const value = field.value.replace(/\n+$/, '');
+      if (!commit || value === original) {
+        cell.replaceChildren(...saved);
+        return;
+      }
+      if (source.value.slice(block.start, end) !== blockText) {
+        cell.replaceChildren(...saved);
+        announce(t('文書が変更されたため、編集を中止しました。', 'The document changed, so the edit was cancelled.'));
+        return;
+      }
+      const header = token.header.map((entry) => entry.text);
+      const body = token.rows.map((cells) => cells.map((entry) => entry.text));
+      // GFM ignores overflow cells; keep their text when rebuilding the table.
+      const rawBody = token.raw.trimEnd().split('\n').slice(2);
+      rawBody.forEach((line, index) => body[index]?.push(...splitRow(line).slice(header.length)));
+      const width = Math.max(header.length, ...body.map((cells) => cells.length));
+      const alignments = Array.from({ length: width }, (_, index) => token.align[index] ?? null);
+      while (header.length < width) header.push('');
+      for (const cells of body) while (cells.length < width) cells.push('');
+      if (inHeader) header[column] = value;
+      else body[row][column] = value;
+      const delimiters = { left: ':---', center: ':---:', right: '---:' };
+      const wrap = (cells) => `| ${cells.map(cellMarkdown).join(' | ')} |`;
+      const markdown = [
+        wrap(header),
+        wrap(alignments.map((align) => delimiters[align] || '---')),
+        ...body.map(wrap),
+      ].join('\n');
+      editRange(block.start, end, markdown, block.start + markdown.length);
+      announce(t('表のセルを更新しました。', 'Updated the table cell.'));
+    };
+    field.addEventListener('blur', () => finish(true));
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        finish(true);
+      }
+    });
+  }
+
+  document.addEventListener('editor:preview', wirePreview);
+  preview.addEventListener('dblclick', (event) => {
+    if (editing || !(event.target instanceof Element)) return;
+    const cell = event.target.closest('.table-scroll td, .table-scroll th');
+    if (cell) {
+      startCellEdit(cell);
+      return;
+    }
+    const element = event.target.closest(editableSelector);
+    if (element) startBlockEdit(element);
+  });
+  wirePreview();
 })();
 </script>
   <script>
