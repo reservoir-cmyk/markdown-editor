@@ -9,6 +9,7 @@
   const dropOverlay = document.querySelector('#drop-overlay');
   const documentState = document.querySelector('#document-state');
   const lineNumbers = document.querySelector('#line-numbers');
+  const gutterText = document.querySelector('#gutter-text');
   const lineCount = document.querySelector('#line-count');
   const charCount = document.querySelector('#char-count');
   const cursorPosition = document.querySelector('#cursor-position');
@@ -53,6 +54,9 @@
   const historyLimit = 20;
   const historySizeLimit = 800_000;
   const historyDelay = 8_000;
+  const gutterWindowThreshold = 2_000;
+  const largePreviewLineThreshold = 8_000;
+  const largePreviewLengthThreshold = 250_000;
   const tabs = new Map();
   const saving = new Set();
 
@@ -65,7 +69,13 @@
   let announcementTimer;
   let historyTimer;
   let renderedText;
+  let indexedText;
+  let lineStarts = [0];
   let numberedLines;
+  let gutterMetrics;
+  let gutterFirst;
+  let gutterEnd;
+  let gutterFrame;
   let dragDepth = 0;
 
   function untitledFileName() {
@@ -125,7 +135,7 @@
     if (workspace.dataset.mode !== 'edit') active.previewTop = preview.parentElement.scrollTop;
   }
 
-  function captureActive() {
+  function captureActive({ position = true } = {}) {
     const text = source.value;
     const name = fileName.value;
     if ((active.checkpoint.status === 'sample' || active.checkpoint.status === 'new')
@@ -134,7 +144,7 @@
     }
     active.text = text;
     active.name = name;
-    capturePosition();
+    if (position) capturePosition();
   }
 
   function selectTab(doc) {
@@ -300,9 +310,9 @@
         remainingHistory -= size;
         return true;
       });
-      const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom } = doc;
+      const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, exportLanguage } = doc;
       return {
-        id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history,
+        id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history, exportLanguage,
         starterEdited: doc.starterEdited || undefined,
         checkpoint: { ...checkpoint, text: checkpoint.text === text ? undefined : checkpoint.text },
       };
@@ -323,7 +333,7 @@
 
   function queueDraft() {
     window.clearTimeout(draftTimer);
-    draftTimer = window.setTimeout(writeDraft, 350);
+    draftTimer = window.setTimeout(writeDraft, isLargeDocument() ? 600 : 350);
   }
 
   function validCheckpoint(entry, text) {
@@ -347,6 +357,7 @@
     const doc = createDocument(draft.text, draft.name, 'new', validLineEnding(draft.lineEnding), draft.hasBom === true);
     doc.checkpoint = checkpoint;
     doc.starterEdited = draft.starterEdited === true;
+    doc.exportLanguage = typeof draft.exportLanguage === 'string' ? draft.exportLanguage : undefined;
     if (Array.isArray(draft.selection)) {
       doc.selection = [
         validPosition(draft.selection[0]),
@@ -431,27 +442,87 @@
     return t('プレビューを表示できませんでした。', 'Could not display the preview.');
   }
 
+  function isLargeDocument() {
+    return lineStarts.length >= largePreviewLineThreshold || active.text.length >= largePreviewLengthThreshold;
+  }
+
+  function countCharacters(text) {
+    return text.length - (text.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g)?.length || 0);
+  }
+
+  function indexText(text) {
+    if (text === indexedText) return;
+    indexedText = text;
+    lineStarts = [0];
+    for (let offset = text.indexOf('\n'); offset !== -1; offset = text.indexOf('\n', offset + 1)) {
+      lineStarts.push(offset + 1);
+    }
+    lineCount.textContent = numberFormat.format(lineStarts.length);
+    charCount.textContent = numberFormat.format(countCharacters(text));
+  }
+
   function updateCursor() {
+    if (indexedText === undefined) return;
     const offset = source.selectionDirection === 'backward' ? source.selectionStart : source.selectionEnd;
-    const lines = source.value.slice(0, offset).split('\n');
-    cursorPosition.textContent = `${lines.length}:${Array.from(lines.at(-1)).length + 1}`;
+    let start = 0;
+    let end = lineStarts.length;
+    while (end - start > 1) {
+      const middle = (start + end) >>> 1;
+      if (lineStarts[middle] <= offset) start = middle;
+      else end = middle;
+    }
+    const position = `${start + 1}:${countCharacters(indexedText.slice(lineStarts[start], offset)) + 1}`;
+    if (cursorPosition.textContent !== position) cursorPosition.textContent = position;
   }
 
   function syncLineNumbers() {
-    lineNumbers.scrollTop = source.scrollTop;
+    const scrollTop = source.scrollTop;
+    if (numberedLines <= gutterWindowThreshold) {
+      lineNumbers.scrollTop = scrollTop;
+      return;
+    }
+    if (!gutterMetrics) {
+      const height = lineNumbers.clientHeight;
+      if (!height) return;
+      const style = getComputedStyle(source);
+      gutterMetrics = { height, line: parseFloat(style.lineHeight), padding: parseFloat(style.paddingTop) };
+    }
+    const { height, line, padding } = gutterMetrics;
+    const first = Math.max(0, Math.floor((scrollTop - padding) / line) - 1);
+    const end = Math.min(numberedLines, first + Math.ceil(height / line) + 4);
+    if (first !== gutterFirst || end !== gutterEnd) {
+      gutterText.textContent = Array.from({ length: end - first }, (_, index) => first + index + 1).join('\n');
+      gutterFirst = first;
+      gutterEnd = end;
+    }
+    gutterText.style.setProperty('--gutter-top', `${padding + first * line - scrollTop}px`);
+  }
+
+  function scheduleLineNumbers() {
+    if (gutterFrame !== undefined) return;
+    gutterFrame = requestAnimationFrame(() => {
+      gutterFrame = undefined;
+      syncLineNumbers();
+    });
   }
 
   function updateText({ immediate = false, persist = true } = {}) {
-    captureActive();
-    const text = active.text;
-    const total = text.split('\n').length;
-    lineCount.textContent = numberFormat.format(total);
-    charCount.textContent = numberFormat.format(Array.from(text).length);
+    captureActive({ position: false });
+    indexText(active.text);
+    const total = lineStarts.length;
     if (numberedLines !== total) {
       numberedLines = total;
-      lineNumbers.textContent = Array.from({ length: total }, (_, index) => index + 1).join('\n');
-      lineNumbers.style.setProperty('--line-number-digits', String(total).length);
-      syncLineNumbers();
+      const digits = String(total).length;
+      if (lineNumbers.style.getPropertyValue('--line-number-digits') !== String(digits)) {
+        lineNumbers.style.setProperty('--line-number-digits', digits);
+      }
+      const windowed = total > gutterWindowThreshold;
+      lineNumbers.toggleAttribute('data-windowed', windowed);
+      if (!windowed) {
+        gutterText.textContent = Array.from({ length: total }, (_, index) => index + 1).join('\n');
+        gutterFirst = gutterEnd = undefined;
+      }
+      scheduleLineNumbers();
     }
     updateCursor();
     updateStatus();
@@ -460,9 +531,9 @@
       queueHistory();
     }
     if (immediate) renderPreview();
-    else {
+    else if (workspace.dataset.mode !== 'edit') {
       window.clearTimeout(previewTimer);
-      previewTimer = window.setTimeout(renderPreview, 70);
+      previewTimer = window.setTimeout(renderPreview, isLargeDocument() ? 250 : 70);
     }
   }
 
@@ -944,6 +1015,10 @@
   source.addEventListener('keyup', updateCursor);
   source.addEventListener('pointerup', updateCursor);
   source.addEventListener('scroll', syncLineNumbers);
+  new ResizeObserver(() => {
+    gutterMetrics = undefined;
+    scheduleLineNumbers();
+  }).observe(lineNumbers);
   document.addEventListener('selectionchange', () => {
     if (document.activeElement === source) updateCursor();
   });
@@ -1033,7 +1108,14 @@
     if (isDirty(active)) recordHistory(active, 'draft');
     writeDraft();
   });
-  window.markdownEditor = { source, preview, workspace, editRange, showEditor, announce };
+  window.markdownEditor = {
+    source, preview, workspace, editRange, showEditor, announce,
+    get exportLanguage() { return active.exportLanguage || 'auto'; },
+    set exportLanguage(value) {
+      active.exportLanguage = value === 'auto' ? undefined : value;
+      queueDraft();
+    },
+  };
   const restored = restoreDraft();
   documents = restored?.documents || [createDocument(samples.ja.text, samples.ja.name, 'sample')];
   documents.forEach(localizeStarter);

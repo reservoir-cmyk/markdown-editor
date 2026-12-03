@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-EaD8GUOZ3xDwHLApaPw8+V4sXLUTVz4wlBj5oGvdRfY=' 'sha256-5hXCk4Pbn/N2i6Gek/sNY3aK5P24+ohzMQemfuFpe6w=' 'sha256-+IF9FkvTGO2kvUDZilahwVu6gaIgr8nRIICBEpUfuOY=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-yZpZHQyx29ph+AP6gDv9l4ZcvTIGKyTKoihNP/aPkGQ='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -422,6 +422,15 @@ button:disabled { cursor: default; }
   text-align: end;
   user-select: none;
   overscroll-behavior: none;
+}
+#line-numbers[data-windowed] {
+  position: relative;
+  padding-block: 0;
+}
+#line-numbers[data-windowed] #gutter-text {
+  position: absolute;
+  inset: 0 var(--gutter-padding) auto 6px;
+  transform: translateY(var(--gutter-top, 0px));
 }
 #source {
   display: block;
@@ -1162,6 +1171,27 @@ button:disabled { cursor: default; }
 
 .export-options .icon { inline-size: 15px; block-size: 15px; }
 .export-options small { display: block; margin-block-start: 3px; color: var(--muted); font-size: 10px; font-weight: 500; }
+.export-language-field {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 2px;
+  padding: 6px 9px 9px;
+  border-block-end: 1px solid var(--soft-border);
+}
+.export-language-field label { color: #344d3d; font-size: 12px; font-weight: 690; }
+#export-language {
+  min-block-size: var(--target-size);
+  inline-size: 100%;
+  padding-inline: 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+#export-language:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.export-language-field small { margin: 0; line-height: 1.4; }
 
 @media (hover: hover) {
   .document-tool:hover, .export-options button:hover { background: #e8eee4; color: var(--green-dark); }
@@ -1261,6 +1291,7 @@ button:disabled { cursor: default; }
   .view-switch { flex: 1 1 0; }
   .document-tools { margin-inline-start: 0; }
   .reference-dialog { max-block-size: calc(100% - 24px); padding: 14px; }
+  #export-language { font-size: 16px; }
   .reference-dialog .dialog-header :is(h1, h2) { font-size: 18px; }
   #reference-search { font-size: 16px; }
   .reference-entry { padding: 9px; }
@@ -1611,6 +1642,18 @@ body.export-page {
             <svg class="icon" aria-hidden="true"><use href="#icon-export"></use></svg><span class="document-tool-label" data-en="Export">書き出し</span><svg class="icon export-chevron" aria-hidden="true"><use href="#icon-down"></use></svg>
           </summary>
           <div class="export-options" role="group" aria-label="書き出し形式" data-en-aria-label="Export format">
+            <div class="export-language-field">
+              <label for="export-language" data-en="Document language">文書の言語</label>
+              <select id="export-language" aria-describedby="export-language-hint">
+                <option value="auto" data-en="Automatic">自動判定</option>
+                <option value="ja" lang="ja">日本語</option>
+                <option value="en" lang="en">English</option>
+                <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+                <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+                <option value="ko" lang="ko">한국어</option>
+              </select>
+              <small id="export-language-hint" data-en="Automatic uses Japanese when Chinese characters alone are ambiguous.">漢字だけで判別できない場合、自動判定では日本語になります。</small>
+            </div>
             <button type="button" id="export-html"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg><span data-en="Export HTML">HTMLを書き出す</span></button>
             <button type="button" id="export-pdf"><svg class="icon" aria-hidden="true"><use href="#icon-print"></use></svg><span><span data-en="Save as PDF">PDFとして保存</span><small data-en="Use the browser print dialog">ブラウザの印刷画面から保存</small></span></button>
           </div>
@@ -1692,7 +1735,7 @@ body.export-page {
 </section>
 
           <div class="source-body">
-            <pre id="line-numbers" aria-hidden="true">1</pre>
+            <pre id="line-numbers" aria-hidden="true"><span id="gutter-text">1</span></pre>
             <textarea id="source" placeholder="Markdownを書く…" data-en-placeholder="Write Markdown…" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-multiline="true">
 # はじめてのメモ
 
@@ -2065,6 +2108,7 @@ window.renderMarkdown = (() => {
     return locateBlock(token, renderer[type].call(this, token));
   }]));
   const parser = new window.marked.Marked({ gfm: true });
+  let lastAnalysis;
   parser.use({ renderer: {
     ...locatedRenderer,
     html(token) {
@@ -2074,6 +2118,7 @@ window.renderMarkdown = (() => {
   } });
 
   function analyzeSource(source) {
+    if (lastAnalysis?.source === source) return lastAnalysis;
     const lineStarts = [0];
     for (const newline of source.matchAll(/\r\n?|\n/g)) {
       lineStarts.push(newline.index + newline[0].length);
@@ -2081,10 +2126,12 @@ window.renderMarkdown = (() => {
     const tokens = parser.lexer(source);
     const blocks = [];
     const headings = [];
+    const headingTokens = [];
 
     function collectHeading(token, line, start) {
       const heading = { level: token.depth, start, line: line + 1, text: token.text };
       headings.push(heading);
+      headingTokens.push(token);
       blockOrigins.set(token, heading.start);
     }
 
@@ -2095,7 +2142,9 @@ window.renderMarkdown = (() => {
         else if (child.type === "list") collectChildHeadings(child.items, line);
         else if (child.type === "list_item" || child.type === "blockquote") collectChildHeadings(child.tokens, line);
 
-        line += child.raw.match(/\n/g)?.length ?? 0;
+        for (let newline = child.raw.indexOf('\n'); newline !== -1; newline = child.raw.indexOf('\n', newline + 1)) {
+          line += 1;
+        }
       }
     }
 
@@ -2106,9 +2155,9 @@ window.renderMarkdown = (() => {
     for (const token of tokens) {
       const startLine = line;
       const start = (lineStarts[line] ?? source.length) + offset - normalizedLineStart;
-      for (const newline of token.raw.matchAll(/\n/g)) {
+      for (let newline = token.raw.indexOf('\n'); newline !== -1; newline = token.raw.indexOf('\n', newline + 1)) {
         line += 1;
-        normalizedLineStart = offset + newline.index + 1;
+        normalizedLineStart = offset + newline + 1;
       }
       offset += token.raw.length;
       const end = Math.min(source.length, (lineStarts[line] ?? source.length) + offset - normalizedLineStart);
@@ -2121,7 +2170,8 @@ window.renderMarkdown = (() => {
       }
     }
 
-    return { tokens, blocks, headings };
+    lastAnalysis = { source, tokens, blocks, headings, headingTokens };
+    return lastAnalysis;
   }
 
   window.markdownSourceMap = (source) => {
@@ -2199,13 +2249,18 @@ window.renderMarkdown = (() => {
     }
   }
 
-  function copyContent(source, destination, headingIds) {
-    for (const node of source.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        destination.append(document.createTextNode(node.data));
-        continue;
-      }
+  function stripAttributes(element) {
+    while (element.attributes.length) element.removeAttributeNode(element.attributes[0]);
+  }
+
+  function sanitizeContent(container, headingIds) {
+    let next = container.firstChild;
+    while (next) {
+      const node = next;
+      next = node.nextSibling;
+      if (node.nodeType === Node.TEXT_NODE) continue;
       if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== htmlNamespace) {
+        node.remove();
         continue;
       }
 
@@ -2215,56 +2270,61 @@ window.renderMarkdown = (() => {
         image.className = "markdown-image";
         imageAlts.set(image, node.getAttribute("alt") || "");
         localizeImage(image);
-        destination.append(image);
+        node.replaceWith(image);
         continue;
       }
       if (tag === "input" && node.getAttribute("type") === "checkbox") {
-        const task = document.createElement("input");
-        task.type = "checkbox";
-        task.checked = node.hasAttribute("checked");
-        task.disabled = true;
-        localizeTask(task);
-        destination.append(task);
-        if (destination.localName === "li" || destination.parentElement?.localName === "li") {
-          const item = destination.localName === "li" ? destination : destination.parentElement;
+        const checked = node.hasAttribute("checked");
+        stripAttributes(node);
+        node.type = "checkbox";
+        node.checked = checked;
+        node.disabled = true;
+        localizeTask(node);
+        if (container.localName === "li" || container.parentElement?.localName === "li") {
+          const item = container.localName === "li" ? container : container.parentElement;
           item.classList.add("task-list-item");
           item.parentElement?.classList.add("contains-task-list");
         }
         continue;
       }
-      if (!allowedTags.has(tag)) continue;
+      if (!allowedTags.has(tag)) {
+        node.remove();
+        continue;
+      }
 
-      const element = document.createElement(tag);
       const offset = node.getAttribute("data-source-offset");
+      const href = tag === "a" ? node.getAttribute("href") : null;
+      const title = tag === "a" ? node.getAttribute("title") : null;
+      const align = tag === "th" || tag === "td" ? node.getAttribute("align") : null;
+      const start = tag === "ol" ? node.getAttribute("start") : null;
+      stripAttributes(node);
+
       if (tag === "table") {
         const wrapper = document.createElement("div");
         wrapper.className = "table-scroll";
         wrapper.tabIndex = 0;
         wrapper.setAttribute("role", "region");
         localizeTable(wrapper);
-        if (offset !== null) wrapper.dataset.sourceOffset = offset;
-        wrapper.append(element);
-        destination.append(wrapper);
-      } else {
-        if (offset !== null) element.dataset.sourceOffset = offset;
-        destination.append(element);
+        if (offset !== null && /^\d+$/.test(offset)) wrapper.dataset.sourceOffset = offset;
+        node.before(wrapper);
+        wrapper.append(node);
+      } else if (offset !== null && /^\d+$/.test(offset)) {
+        node.dataset.sourceOffset = offset;
       }
 
       if (tag === "a") {
-        setLinkDestination(element, node.getAttribute("href"));
-        if (node.hasAttribute("title")) element.title = node.title;
+        setLinkDestination(node, href);
+        if (title !== null) node.title = title;
       } else if (tag === "th" || tag === "td") {
-        const align = node.getAttribute("align");
-        if (tableAlignments.has(align)) element.style.textAlign = align;
-        if (tag === "th") element.scope = "col";
+        if (tableAlignments.has(align)) node.style.textAlign = align;
+        if (tag === "th") node.scope = "col";
       } else if (tag === "ol") {
-        const start = node.getAttribute("start");
-        if (start !== null && /^\d{1,9}$/.test(start)) element.start = Number(start);
+        if (start !== null && /^\d{1,9}$/.test(start)) node.start = Number(start);
       }
 
-      copyContent(node, element, headingIds);
+      sanitizeContent(node, headingIds);
       if (/^h[1-6]$/.test(tag)) {
-        const slug = headingSlug(headingText(element)) || "section";
+        const slug = headingSlug(headingText(node)) || "section";
         const base = headingPrefix + slug;
         let id = base;
         if (headingIds.has(base)) {
@@ -2276,19 +2336,21 @@ window.renderMarkdown = (() => {
           headingIds.set(base, index);
         }
         headingIds.set(id, 1);
-        element.id = id;
+        node.id = id;
       }
     }
   }
 
-  return (source) => {
+  function renderTokens(tokens) {
     // A template parses off-document, so even parsed images stay inert.
     const template = document.createElement("template");
-    template.innerHTML = parser.parser(analyzeSource(source).tokens);
-    const preview = document.createDocumentFragment();
-    copyContent(template.content, preview, new Map());
-    return preview;
-  };
+    template.innerHTML = parser.parser(tokens);
+    sanitizeContent(template.content, new Map());
+    return template.content;
+  }
+
+  window.renderMarkdownOutline = (source) => renderTokens(analyzeSource(source).headingTokens);
+  return (source) => renderTokens(analyzeSource(source).tokens);
 })();
 </script>
   <script>
@@ -2303,6 +2365,7 @@ window.renderMarkdown = (() => {
   const dropOverlay = document.querySelector('#drop-overlay');
   const documentState = document.querySelector('#document-state');
   const lineNumbers = document.querySelector('#line-numbers');
+  const gutterText = document.querySelector('#gutter-text');
   const lineCount = document.querySelector('#line-count');
   const charCount = document.querySelector('#char-count');
   const cursorPosition = document.querySelector('#cursor-position');
@@ -2347,6 +2410,9 @@ window.renderMarkdown = (() => {
   const historyLimit = 20;
   const historySizeLimit = 800_000;
   const historyDelay = 8_000;
+  const gutterWindowThreshold = 2_000;
+  const largePreviewLineThreshold = 8_000;
+  const largePreviewLengthThreshold = 250_000;
   const tabs = new Map();
   const saving = new Set();
 
@@ -2359,7 +2425,13 @@ window.renderMarkdown = (() => {
   let announcementTimer;
   let historyTimer;
   let renderedText;
+  let indexedText;
+  let lineStarts = [0];
   let numberedLines;
+  let gutterMetrics;
+  let gutterFirst;
+  let gutterEnd;
+  let gutterFrame;
   let dragDepth = 0;
 
   function untitledFileName() {
@@ -2419,7 +2491,7 @@ window.renderMarkdown = (() => {
     if (workspace.dataset.mode !== 'edit') active.previewTop = preview.parentElement.scrollTop;
   }
 
-  function captureActive() {
+  function captureActive({ position = true } = {}) {
     const text = source.value;
     const name = fileName.value;
     if ((active.checkpoint.status === 'sample' || active.checkpoint.status === 'new')
@@ -2428,7 +2500,7 @@ window.renderMarkdown = (() => {
     }
     active.text = text;
     active.name = name;
-    capturePosition();
+    if (position) capturePosition();
   }
 
   function selectTab(doc) {
@@ -2594,9 +2666,9 @@ window.renderMarkdown = (() => {
         remainingHistory -= size;
         return true;
       });
-      const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom } = doc;
+      const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, exportLanguage } = doc;
       return {
-        id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history,
+        id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history, exportLanguage,
         starterEdited: doc.starterEdited || undefined,
         checkpoint: { ...checkpoint, text: checkpoint.text === text ? undefined : checkpoint.text },
       };
@@ -2617,7 +2689,7 @@ window.renderMarkdown = (() => {
 
   function queueDraft() {
     window.clearTimeout(draftTimer);
-    draftTimer = window.setTimeout(writeDraft, 350);
+    draftTimer = window.setTimeout(writeDraft, isLargeDocument() ? 600 : 350);
   }
 
   function validCheckpoint(entry, text) {
@@ -2641,6 +2713,7 @@ window.renderMarkdown = (() => {
     const doc = createDocument(draft.text, draft.name, 'new', validLineEnding(draft.lineEnding), draft.hasBom === true);
     doc.checkpoint = checkpoint;
     doc.starterEdited = draft.starterEdited === true;
+    doc.exportLanguage = typeof draft.exportLanguage === 'string' ? draft.exportLanguage : undefined;
     if (Array.isArray(draft.selection)) {
       doc.selection = [
         validPosition(draft.selection[0]),
@@ -2725,27 +2798,87 @@ window.renderMarkdown = (() => {
     return t('プレビューを表示できませんでした。', 'Could not display the preview.');
   }
 
+  function isLargeDocument() {
+    return lineStarts.length >= largePreviewLineThreshold || active.text.length >= largePreviewLengthThreshold;
+  }
+
+  function countCharacters(text) {
+    return text.length - (text.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g)?.length || 0);
+  }
+
+  function indexText(text) {
+    if (text === indexedText) return;
+    indexedText = text;
+    lineStarts = [0];
+    for (let offset = text.indexOf('\n'); offset !== -1; offset = text.indexOf('\n', offset + 1)) {
+      lineStarts.push(offset + 1);
+    }
+    lineCount.textContent = numberFormat.format(lineStarts.length);
+    charCount.textContent = numberFormat.format(countCharacters(text));
+  }
+
   function updateCursor() {
+    if (indexedText === undefined) return;
     const offset = source.selectionDirection === 'backward' ? source.selectionStart : source.selectionEnd;
-    const lines = source.value.slice(0, offset).split('\n');
-    cursorPosition.textContent = `${lines.length}:${Array.from(lines.at(-1)).length + 1}`;
+    let start = 0;
+    let end = lineStarts.length;
+    while (end - start > 1) {
+      const middle = (start + end) >>> 1;
+      if (lineStarts[middle] <= offset) start = middle;
+      else end = middle;
+    }
+    const position = `${start + 1}:${countCharacters(indexedText.slice(lineStarts[start], offset)) + 1}`;
+    if (cursorPosition.textContent !== position) cursorPosition.textContent = position;
   }
 
   function syncLineNumbers() {
-    lineNumbers.scrollTop = source.scrollTop;
+    const scrollTop = source.scrollTop;
+    if (numberedLines <= gutterWindowThreshold) {
+      lineNumbers.scrollTop = scrollTop;
+      return;
+    }
+    if (!gutterMetrics) {
+      const height = lineNumbers.clientHeight;
+      if (!height) return;
+      const style = getComputedStyle(source);
+      gutterMetrics = { height, line: parseFloat(style.lineHeight), padding: parseFloat(style.paddingTop) };
+    }
+    const { height, line, padding } = gutterMetrics;
+    const first = Math.max(0, Math.floor((scrollTop - padding) / line) - 1);
+    const end = Math.min(numberedLines, first + Math.ceil(height / line) + 4);
+    if (first !== gutterFirst || end !== gutterEnd) {
+      gutterText.textContent = Array.from({ length: end - first }, (_, index) => first + index + 1).join('\n');
+      gutterFirst = first;
+      gutterEnd = end;
+    }
+    gutterText.style.setProperty('--gutter-top', `${padding + first * line - scrollTop}px`);
+  }
+
+  function scheduleLineNumbers() {
+    if (gutterFrame !== undefined) return;
+    gutterFrame = requestAnimationFrame(() => {
+      gutterFrame = undefined;
+      syncLineNumbers();
+    });
   }
 
   function updateText({ immediate = false, persist = true } = {}) {
-    captureActive();
-    const text = active.text;
-    const total = text.split('\n').length;
-    lineCount.textContent = numberFormat.format(total);
-    charCount.textContent = numberFormat.format(Array.from(text).length);
+    captureActive({ position: false });
+    indexText(active.text);
+    const total = lineStarts.length;
     if (numberedLines !== total) {
       numberedLines = total;
-      lineNumbers.textContent = Array.from({ length: total }, (_, index) => index + 1).join('\n');
-      lineNumbers.style.setProperty('--line-number-digits', String(total).length);
-      syncLineNumbers();
+      const digits = String(total).length;
+      if (lineNumbers.style.getPropertyValue('--line-number-digits') !== String(digits)) {
+        lineNumbers.style.setProperty('--line-number-digits', digits);
+      }
+      const windowed = total > gutterWindowThreshold;
+      lineNumbers.toggleAttribute('data-windowed', windowed);
+      if (!windowed) {
+        gutterText.textContent = Array.from({ length: total }, (_, index) => index + 1).join('\n');
+        gutterFirst = gutterEnd = undefined;
+      }
+      scheduleLineNumbers();
     }
     updateCursor();
     updateStatus();
@@ -2754,9 +2887,9 @@ window.renderMarkdown = (() => {
       queueHistory();
     }
     if (immediate) renderPreview();
-    else {
+    else if (workspace.dataset.mode !== 'edit') {
       window.clearTimeout(previewTimer);
-      previewTimer = window.setTimeout(renderPreview, 70);
+      previewTimer = window.setTimeout(renderPreview, isLargeDocument() ? 250 : 70);
     }
   }
 
@@ -3238,6 +3371,10 @@ window.renderMarkdown = (() => {
   source.addEventListener('keyup', updateCursor);
   source.addEventListener('pointerup', updateCursor);
   source.addEventListener('scroll', syncLineNumbers);
+  new ResizeObserver(() => {
+    gutterMetrics = undefined;
+    scheduleLineNumbers();
+  }).observe(lineNumbers);
   document.addEventListener('selectionchange', () => {
     if (document.activeElement === source) updateCursor();
   });
@@ -3327,7 +3464,14 @@ window.renderMarkdown = (() => {
     if (isDirty(active)) recordHistory(active, 'draft');
     writeDraft();
   });
-  window.markdownEditor = { source, preview, workspace, editRange, showEditor, announce };
+  window.markdownEditor = {
+    source, preview, workspace, editRange, showEditor, announce,
+    get exportLanguage() { return active.exportLanguage || 'auto'; },
+    set exportLanguage(value) {
+      active.exportLanguage = value === 'auto' ? undefined : value;
+      queueDraft();
+    },
+  };
   const restored = restoreDraft();
   documents = restored?.documents || [createDocument(samples.ja.text, samples.ja.name, 'sample')];
   documents.forEach(localizeStarter);
@@ -3367,7 +3511,9 @@ window.renderMarkdown = (() => {
 
   let renderedSource = workspace.dataset.mode === 'edit' ? null : source.value;
   let outlineTimer;
-  let outlineSignature = '';
+  let outlinedText;
+  let outlinedLanguage;
+  let outlineRows = new Map();
   let currentHeading = '';
   let sourceLayout;
   let anchorCache;
@@ -3400,8 +3546,8 @@ window.renderMarkdown = (() => {
     return sourceLayout;
   }
 
-  function prepareMirror(layout) {
-    if (layout.mirrorReady) return;
+  function prepareMirror(layout, line) {
+    if (layout.mirrorReady && layout.mirrorLine === line) return;
     if (!mirror) {
       mirror = document.createElement('div');
       mirror.setAttribute('aria-hidden', 'true');
@@ -3423,17 +3569,22 @@ window.renderMarkdown = (() => {
       'letterSpacing', 'tabSize', 'textIndent', 'textTransform', 'direction',
       'whiteSpace', 'overflowWrap', 'wordBreak',
     ];
-    for (const property of styleProperties) mirror.style[property] = layout.style[property];
-    mirror.style.width = `${source.clientWidth}px`;
+    if (!layout.mirrorReady) {
+      for (const property of styleProperties) mirror.style[property] = layout.style[property];
+      mirror.style.width = `${source.clientWidth}px`;
+      layout.range = document.createRange();
+    }
+    const { text, lineStarts, range } = layout;
+    const start = line === undefined ? 0 : lineStarts[line];
+    const end = line === undefined ? text.length : (lineStarts[line + 1] ?? text.length + 1) - 1;
     // A zero-width character gives the Range a location after a terminal newline.
-    mirror.textContent = layout.text + '\u200b';
-    const text = mirror.firstChild;
-    const range = document.createRange();
-    range.setStart(text, 0);
+    mirror.textContent = text.slice(start, end) + '\u200b';
+    range.setStart(mirror.firstChild, 0);
     range.collapse(true);
     layout.firstLineTop = range.getBoundingClientRect().top;
     layout.mirrorLeft = mirror.getBoundingClientRect().left;
-    layout.range = range;
+    layout.mirrorStart = start;
+    layout.mirrorLine = line;
     layout.mirrorReady = true;
   }
 
@@ -3448,15 +3599,15 @@ window.renderMarkdown = (() => {
     return left;
   }
 
-  function sourcePosition(offset, includeHorizontal = false) {
-    const layout = getLayout();
-    const target = clamp(offset, 0, source.value.length);
-    const fallbackY = layout.paddingTop + hardLineAt(layout.lineStarts, target) * layout.lineHeight;
+  function sourcePosition(offset, includeHorizontal = false, layout = getLayout()) {
+    const target = clamp(offset, 0, layout.text.length);
+    const line = hardLineAt(layout.lineStarts, target);
+    const fallbackY = layout.paddingTop + line * layout.lineHeight;
     if (!layout.wrap && !includeHorizontal) return { y: fallbackY, lineHeight: layout.lineHeight };
 
-    prepareMirror(layout);
+    prepareMirror(layout, layout.wrap ? undefined : line);
     const { range } = layout;
-    range.setStart(mirror.firstChild, target);
+    range.setStart(mirror.firstChild, target - layout.mirrorStart);
     range.collapse(true);
     const rect = range.getBoundingClientRect();
     return {
@@ -3516,52 +3667,73 @@ window.renderMarkdown = (() => {
       if (renderedSource === source.value) revealPreviewHeading(entry.id, !editorVisible);
       else pendingPreviewJump = { id: entry.id, text: source.value };
     }
-    currentHeading = entry.id;
-    for (const button of outlineList.querySelectorAll('button')) {
-      if (button.dataset.heading === currentHeading) button.setAttribute('aria-current', 'location');
-      else button.removeAttribute('aria-current');
-    }
+    setCurrentHeading(entry.id);
+  }
+
+  function setCurrentHeading(id) {
+    outlineRows.get(currentHeading)?.button.removeAttribute('aria-current');
+    currentHeading = id;
+    outlineRows.get(id)?.button.setAttribute('aria-current', 'location');
   }
 
   function refreshOutline() {
     window.clearTimeout(outlineTimer);
     if (outlinePanel.hidden) return;
     const text = source.value;
+    const language = document.documentElement.lang;
+    if (outlinedText === text && outlinedLanguage === language) return;
     let headings = [];
     try {
-      const rendered = renderedSource === text ? preview : window.renderMarkdown(text);
+      const rendered = renderedSource === text ? preview : window.renderMarkdownOutline(text);
       headings = rendered.querySelectorAll(headingSelector);
     } catch {
       // Invalid preview input can be corrected while the outline is open.
     }
-    const entries = Array.from(headings, (heading) => ({
-      id: heading.id,
-      offset: Number(heading.dataset.sourceOffset),
-      level: Number(heading.localName[1]),
-      label: heading.textContent.trim() || t('（空の見出し）', '(Empty heading)'),
-    }));
-    const signature = JSON.stringify(entries);
-    if (signature === outlineSignature) return;
-    outlineSignature = signature;
-    outlineEmpty.hidden = entries.length > 0;
-    outlineList.hidden = !entries.length;
-    const items = document.createDocumentFragment();
-    for (const entry of entries) {
-      const item = document.createElement('li');
-      item.className = 'outline-item';
-      item.dataset.level = entry.level;
-      item.style.setProperty('--outline-level', entry.level - 1);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'outline-link';
-      button.dataset.heading = entry.id;
-      button.textContent = entry.label;
-      if (entry.id === currentHeading) button.setAttribute('aria-current', 'location');
-      button.addEventListener('click', () => jumpToHeading(entry));
-      item.append(button);
-      items.append(item);
+    outlinedText = text;
+    outlinedLanguage = language;
+    outlineEmpty.hidden = headings.length > 0;
+    outlineList.hidden = !headings.length;
+    const before = outlineRows;
+    const next = new Map();
+    const oldOrder = before.keys();
+    let orderChanged = headings.length !== before.size;
+    for (const heading of headings) {
+      const id = heading.id;
+      const level = heading.localName[1];
+      const label = heading.textContent.trim() || t('（空の見出し）', '(Empty heading)');
+      if (!orderChanged && oldOrder.next().value !== id) orderChanged = true;
+      let row = before.get(id);
+      if (!row) {
+        const item = document.createElement('li');
+        item.className = 'outline-item';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'outline-link';
+        button.dataset.heading = id;
+        if (id === currentHeading) button.setAttribute('aria-current', 'location');
+        item.append(button);
+        row = { item, button, id };
+      }
+      if (row.level !== level) {
+        row.level = level;
+        row.item.dataset.level = level;
+        row.item.style.setProperty('--outline-level', Number(level) - 1);
+      }
+      if (row.label !== label) {
+        row.label = label;
+        row.button.textContent = label;
+      }
+      row.offset = Number(heading.dataset.sourceOffset);
+      next.set(id, row);
     }
-    outlineList.replaceChildren(items);
+    outlineRows = next;
+    if (orderChanged) {
+      const focused = document.activeElement;
+      const fragment = document.createDocumentFragment();
+      for (const row of next.values()) fragment.append(row.item);
+      outlineList.replaceChildren(fragment);
+      if (outlineList.contains(focused)) focused.focus({ preventScroll: true });
+    }
   }
 
   function setOutline(open, restoreFocus = false) {
@@ -3586,36 +3758,43 @@ window.renderMarkdown = (() => {
     const previewMax = previewScroll.scrollHeight - previewScroll.clientHeight;
     if (sourceMax <= 1 || previewMax <= 1) return null;
 
-    const points = [[0, 0]];
-    const viewportTop = previewScroll.getBoundingClientRect().top;
     const blocks = preview.querySelectorAll(`:scope > [data-source-offset], ${headingSelector}`);
-    for (const block of blocks) {
-      const editorY = Math.max(0, sourcePosition(Number(block.dataset.sourceOffset)).y - 14);
-      const previewY = Math.max(0, previewPosition(block, viewportTop) - 14);
-      const previous = points.at(-1);
-      if (editorY - previous[0] > 1 && previewY - previous[1] > 1
-        && editorY < sourceMax && previewY < previewMax) {
-        points.push([editorY, previewY]);
-      }
-    }
-    points.push([sourceMax, previewMax]);
-    anchorCache = points;
-    return points;
+    const end = [sourceMax, previewMax];
+    const points = new Map([[0, [0, 0]], [blocks.length + 1, end]]);
+    anchorCache = { blocks, points, end };
+    return anchorCache;
   }
 
-  function mappedScroll(points, value, axis) {
-    let left = 0;
-    let right = points.length - 1;
+  function mappedScroll({ blocks, points, end }, value, axis) {
+    const otherAxis = 1 - axis;
     if (value <= 0) return 0;
-    if (value >= points[right][axis]) return points[right][1 - axis];
+    if (value >= end[axis]) return end[otherAxis];
+    const layout = getLayout();
+    const viewportOffset = previewScroll.scrollTop - previewScroll.getBoundingClientRect().top;
+
+    // Only measure the blocks encountered by the binary search and reuse their geometry.
+    function pointAt(index) {
+      const cached = points.get(index);
+      if (cached) return cached;
+      const block = blocks[index - 1];
+      const y = sourcePosition(Number(block.dataset.sourceOffset), false, layout).y;
+      const previewY = block.getBoundingClientRect().top + viewportOffset;
+      const point = [clamp(y - 14, 0, end[0]), clamp(previewY - 14, 0, end[1])];
+      points.set(index, point);
+      return point;
+    }
+
+    let left = 0;
+    let right = blocks.length + 1;
     while (right - left > 1) {
       const middle = (left + right) >>> 1;
-      if (points[middle][axis] <= value) left = middle;
+      if (pointAt(middle)[axis] <= value) left = middle;
       else right = middle;
     }
-    const ratio = (value - points[left][axis]) / (points[right][axis] - points[left][axis]);
-    const otherAxis = 1 - axis;
-    return points[left][otherAxis] + ratio * (points[right][otherAxis] - points[left][otherAxis]);
+    const lower = pointAt(left);
+    const upper = pointAt(right);
+    const ratio = (value - lower[axis]) / (upper[axis] - lower[axis]);
+    return lower[otherAxis] + ratio * (upper[otherAxis] - lower[otherAxis]);
   }
 
   function synchronize(from) {
@@ -3654,6 +3833,10 @@ window.renderMarkdown = (() => {
 
   outlineButton.addEventListener('click', () => setOutline(outlinePanel.hidden));
   outlineClose.addEventListener('click', () => setOutline(false, true));
+  outlineList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-heading]');
+    if (button) jumpToHeading(outlineRows.get(button.dataset.heading));
+  });
   outlinePanel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') setOutline(false, true);
   });
@@ -3693,9 +3876,8 @@ window.renderMarkdown = (() => {
     refreshOutline();
   });
   document.addEventListener('editor:document', () => {
-    currentHeading = '';
+    setCurrentHeading('');
     pendingPreviewJump = undefined;
-    outlineSignature = '';
     invalidateLayout();
     resetPendingScroll();
     refreshOutline();
@@ -4480,11 +4662,14 @@ window.renderMarkdown = (() => {
 (() => {
   'use strict';
 
-  const { source, announce } = window.markdownEditor;
+  const editor = window.markdownEditor;
+  const { source, announce } = editor;
   const { text: t } = window.editorI18n;
   const fileName = document.querySelector('#file-name');
   const exportMenu = document.querySelector('#export-menu');
   const exportToggle = document.querySelector('#export-toggle');
+  const exportLanguage = document.querySelector('#export-language');
+  const supportedLanguages = new Set(Array.from(exportLanguage.options, (option) => option.value));
   const printDocument = document.querySelector('#print-document');
   const exportStyle = document.querySelector('#export-style').textContent;
   let printState;
@@ -4524,16 +4709,41 @@ window.renderMarkdown = (() => {
     if (restoreFocus) exportToggle.focus({ preventScroll: true });
   }
 
+  const japaneseKana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  const hangul = /\p{Script=Hangul}/u;
+  const han = /\p{Script=Han}/u;
+
+  function selectedLanguage() {
+    return supportedLanguages.has(editor.exportLanguage) ? editor.exportLanguage : 'auto';
+  }
+
   function contentLanguage(fragment) {
+    const preferred = selectedLanguage();
+    if (preferred !== 'auto') return preferred;
+
     const textNodes = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
     let hasLatinWords = false;
+    let hasHan = false;
+    let hasHangul = false;
     let hasOtherLetters = false;
     while (textNodes.nextNode()) {
       const node = textNodes.currentNode;
       if (node.parentElement?.closest('pre, code, .markdown-image')) continue;
-      if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(node.data)) return 'ja';
-      hasLatinWords ||= /[a-z]{2}/i.test(node.data);
-      hasOtherLetters ||= /\p{Letter}/u.test(node.data.replace(/[a-z]/gi, ''));
+      const prose = node.data
+        .replace(/<!-{2}[\s\S]*?-->|<\/?[a-z][^>]*>/gi, ' ')
+        .replace(/(?:https?:\/\/|mailto:|www\.)\S+|\S+@\S+\.\S+/gi, ' ');
+      if (japaneseKana.test(prose)) return 'ja';
+      hasHangul ||= hangul.test(prose);
+      hasHan ||= han.test(prose);
+      hasLatinWords ||= /\p{Script=Latin}{2}/u.test(prose);
+      hasOtherLetters ||= /\p{Letter}/u.test(prose.replace(/[\p{Script=Latin}\p{Script=Han}\p{Script=Hangul}]/gu, ''));
+    }
+    if (hasHangul) return 'ko';
+    if (hasHan) {
+      // Han can represent several languages. A filename with kana or Hangul provides a hint.
+      if (japaneseKana.test(fileName.value)) return 'ja';
+      if (hangul.test(fileName.value)) return 'ko';
+      return 'ja';
     }
     return hasLatinWords && !hasOtherLetters ? 'en' : '';
   }
@@ -4593,13 +4803,12 @@ window.renderMarkdown = (() => {
 
   function preparePrint() {
     const text = source.value;
-    const language = window.editorI18n.language;
-    if (printState?.text !== text || printState?.language !== language) {
-      const fragment = documentContent(text, true);
-      printDocument.lang = contentLanguage(fragment);
-      printDocument.replaceChildren(fragment);
+    if (printState?.text !== text) {
+      printDocument.replaceChildren(documentContent(text, true));
     }
-    printState = { title: printState?.title ?? document.title, text, language };
+    printState = { title: printState?.title ?? document.title, text };
+    printDocument.lang = contentLanguage(printDocument);
+    document.documentElement.lang = printDocument.lang;
     document.title = documentName();
     printDocument.removeAttribute('aria-hidden');
   }
@@ -4607,6 +4816,7 @@ window.renderMarkdown = (() => {
   function finishPrint() {
     if (!printState) return;
     document.title = printState.title;
+    document.documentElement.lang = window.editorI18n.language;
     printState = undefined;
     printDocument.setAttribute('aria-hidden', 'true');
     printDocument.removeAttribute('lang');
@@ -4624,8 +4834,17 @@ window.renderMarkdown = (() => {
     }
   }
 
+  function updateExportLanguage() {
+    exportLanguage.value = selectedLanguage();
+  }
+
   document.querySelector('#export-html').addEventListener('click', exportHtml);
   document.querySelector('#export-pdf').addEventListener('click', exportPdf);
+  exportLanguage.addEventListener('change', () => {
+    editor.exportLanguage = exportLanguage.value;
+  });
+  document.addEventListener('editor:document', updateExportLanguage);
+  updateExportLanguage();
   document.addEventListener('pointerdown', (event) => {
     if (!exportMenu.contains(event.target)) hideMenu();
   });

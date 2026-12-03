@@ -413,6 +413,15 @@ button:disabled { cursor: default; }
   user-select: none;
   overscroll-behavior: none;
 }
+#line-numbers[data-windowed] {
+  position: relative;
+  padding-block: 0;
+}
+#line-numbers[data-windowed] #gutter-text {
+  position: absolute;
+  inset: 0 var(--gutter-padding) auto 6px;
+  transform: translateY(var(--gutter-top, 0px));
+}
 #source {
   display: block;
   inline-size: 100%;
@@ -1152,6 +1161,27 @@ button:disabled { cursor: default; }
 
 .export-options .icon { inline-size: 15px; block-size: 15px; }
 .export-options small { display: block; margin-block-start: 3px; color: var(--muted); font-size: 10px; font-weight: 500; }
+.export-language-field {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 2px;
+  padding: 6px 9px 9px;
+  border-block-end: 1px solid var(--soft-border);
+}
+.export-language-field label { color: #344d3d; font-size: 12px; font-weight: 690; }
+#export-language {
+  min-block-size: var(--target-size);
+  inline-size: 100%;
+  padding-inline: 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+#export-language:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.export-language-field small { margin: 0; line-height: 1.4; }
 
 @media (hover: hover) {
   .document-tool:hover, .export-options button:hover { background: #e8eee4; color: var(--green-dark); }
@@ -1251,6 +1281,7 @@ button:disabled { cursor: default; }
   .view-switch { flex: 1 1 0; }
   .document-tools { margin-inline-start: 0; }
   .reference-dialog { max-block-size: calc(100% - 24px); padding: 14px; }
+  #export-language { font-size: 16px; }
   .reference-dialog .dialog-header :is(h1, h2) { font-size: 18px; }
   #reference-search { font-size: 16px; }
   .reference-entry { padding: 9px; }

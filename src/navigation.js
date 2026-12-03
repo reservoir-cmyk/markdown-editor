@@ -24,7 +24,9 @@
 
   let renderedSource = workspace.dataset.mode === 'edit' ? null : source.value;
   let outlineTimer;
-  let outlineSignature = '';
+  let outlinedText;
+  let outlinedLanguage;
+  let outlineRows = new Map();
   let currentHeading = '';
   let sourceLayout;
   let anchorCache;
@@ -57,8 +59,8 @@
     return sourceLayout;
   }
 
-  function prepareMirror(layout) {
-    if (layout.mirrorReady) return;
+  function prepareMirror(layout, line) {
+    if (layout.mirrorReady && layout.mirrorLine === line) return;
     if (!mirror) {
       mirror = document.createElement('div');
       mirror.setAttribute('aria-hidden', 'true');
@@ -80,17 +82,22 @@
       'letterSpacing', 'tabSize', 'textIndent', 'textTransform', 'direction',
       'whiteSpace', 'overflowWrap', 'wordBreak',
     ];
-    for (const property of styleProperties) mirror.style[property] = layout.style[property];
-    mirror.style.width = `${source.clientWidth}px`;
+    if (!layout.mirrorReady) {
+      for (const property of styleProperties) mirror.style[property] = layout.style[property];
+      mirror.style.width = `${source.clientWidth}px`;
+      layout.range = document.createRange();
+    }
+    const { text, lineStarts, range } = layout;
+    const start = line === undefined ? 0 : lineStarts[line];
+    const end = line === undefined ? text.length : (lineStarts[line + 1] ?? text.length + 1) - 1;
     // A zero-width character gives the Range a location after a terminal newline.
-    mirror.textContent = layout.text + '\u200b';
-    const text = mirror.firstChild;
-    const range = document.createRange();
-    range.setStart(text, 0);
+    mirror.textContent = text.slice(start, end) + '\u200b';
+    range.setStart(mirror.firstChild, 0);
     range.collapse(true);
     layout.firstLineTop = range.getBoundingClientRect().top;
     layout.mirrorLeft = mirror.getBoundingClientRect().left;
-    layout.range = range;
+    layout.mirrorStart = start;
+    layout.mirrorLine = line;
     layout.mirrorReady = true;
   }
 
@@ -105,15 +112,15 @@
     return left;
   }
 
-  function sourcePosition(offset, includeHorizontal = false) {
-    const layout = getLayout();
-    const target = clamp(offset, 0, source.value.length);
-    const fallbackY = layout.paddingTop + hardLineAt(layout.lineStarts, target) * layout.lineHeight;
+  function sourcePosition(offset, includeHorizontal = false, layout = getLayout()) {
+    const target = clamp(offset, 0, layout.text.length);
+    const line = hardLineAt(layout.lineStarts, target);
+    const fallbackY = layout.paddingTop + line * layout.lineHeight;
     if (!layout.wrap && !includeHorizontal) return { y: fallbackY, lineHeight: layout.lineHeight };
 
-    prepareMirror(layout);
+    prepareMirror(layout, layout.wrap ? undefined : line);
     const { range } = layout;
-    range.setStart(mirror.firstChild, target);
+    range.setStart(mirror.firstChild, target - layout.mirrorStart);
     range.collapse(true);
     const rect = range.getBoundingClientRect();
     return {
@@ -173,52 +180,73 @@
       if (renderedSource === source.value) revealPreviewHeading(entry.id, !editorVisible);
       else pendingPreviewJump = { id: entry.id, text: source.value };
     }
-    currentHeading = entry.id;
-    for (const button of outlineList.querySelectorAll('button')) {
-      if (button.dataset.heading === currentHeading) button.setAttribute('aria-current', 'location');
-      else button.removeAttribute('aria-current');
-    }
+    setCurrentHeading(entry.id);
+  }
+
+  function setCurrentHeading(id) {
+    outlineRows.get(currentHeading)?.button.removeAttribute('aria-current');
+    currentHeading = id;
+    outlineRows.get(id)?.button.setAttribute('aria-current', 'location');
   }
 
   function refreshOutline() {
     window.clearTimeout(outlineTimer);
     if (outlinePanel.hidden) return;
     const text = source.value;
+    const language = document.documentElement.lang;
+    if (outlinedText === text && outlinedLanguage === language) return;
     let headings = [];
     try {
-      const rendered = renderedSource === text ? preview : window.renderMarkdown(text);
+      const rendered = renderedSource === text ? preview : window.renderMarkdownOutline(text);
       headings = rendered.querySelectorAll(headingSelector);
     } catch {
       // Invalid preview input can be corrected while the outline is open.
     }
-    const entries = Array.from(headings, (heading) => ({
-      id: heading.id,
-      offset: Number(heading.dataset.sourceOffset),
-      level: Number(heading.localName[1]),
-      label: heading.textContent.trim() || t('（空の見出し）', '(Empty heading)'),
-    }));
-    const signature = JSON.stringify(entries);
-    if (signature === outlineSignature) return;
-    outlineSignature = signature;
-    outlineEmpty.hidden = entries.length > 0;
-    outlineList.hidden = !entries.length;
-    const items = document.createDocumentFragment();
-    for (const entry of entries) {
-      const item = document.createElement('li');
-      item.className = 'outline-item';
-      item.dataset.level = entry.level;
-      item.style.setProperty('--outline-level', entry.level - 1);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'outline-link';
-      button.dataset.heading = entry.id;
-      button.textContent = entry.label;
-      if (entry.id === currentHeading) button.setAttribute('aria-current', 'location');
-      button.addEventListener('click', () => jumpToHeading(entry));
-      item.append(button);
-      items.append(item);
+    outlinedText = text;
+    outlinedLanguage = language;
+    outlineEmpty.hidden = headings.length > 0;
+    outlineList.hidden = !headings.length;
+    const before = outlineRows;
+    const next = new Map();
+    const oldOrder = before.keys();
+    let orderChanged = headings.length !== before.size;
+    for (const heading of headings) {
+      const id = heading.id;
+      const level = heading.localName[1];
+      const label = heading.textContent.trim() || t('（空の見出し）', '(Empty heading)');
+      if (!orderChanged && oldOrder.next().value !== id) orderChanged = true;
+      let row = before.get(id);
+      if (!row) {
+        const item = document.createElement('li');
+        item.className = 'outline-item';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'outline-link';
+        button.dataset.heading = id;
+        if (id === currentHeading) button.setAttribute('aria-current', 'location');
+        item.append(button);
+        row = { item, button, id };
+      }
+      if (row.level !== level) {
+        row.level = level;
+        row.item.dataset.level = level;
+        row.item.style.setProperty('--outline-level', Number(level) - 1);
+      }
+      if (row.label !== label) {
+        row.label = label;
+        row.button.textContent = label;
+      }
+      row.offset = Number(heading.dataset.sourceOffset);
+      next.set(id, row);
     }
-    outlineList.replaceChildren(items);
+    outlineRows = next;
+    if (orderChanged) {
+      const focused = document.activeElement;
+      const fragment = document.createDocumentFragment();
+      for (const row of next.values()) fragment.append(row.item);
+      outlineList.replaceChildren(fragment);
+      if (outlineList.contains(focused)) focused.focus({ preventScroll: true });
+    }
   }
 
   function setOutline(open, restoreFocus = false) {
@@ -243,36 +271,43 @@
     const previewMax = previewScroll.scrollHeight - previewScroll.clientHeight;
     if (sourceMax <= 1 || previewMax <= 1) return null;
 
-    const points = [[0, 0]];
-    const viewportTop = previewScroll.getBoundingClientRect().top;
     const blocks = preview.querySelectorAll(`:scope > [data-source-offset], ${headingSelector}`);
-    for (const block of blocks) {
-      const editorY = Math.max(0, sourcePosition(Number(block.dataset.sourceOffset)).y - 14);
-      const previewY = Math.max(0, previewPosition(block, viewportTop) - 14);
-      const previous = points.at(-1);
-      if (editorY - previous[0] > 1 && previewY - previous[1] > 1
-        && editorY < sourceMax && previewY < previewMax) {
-        points.push([editorY, previewY]);
-      }
-    }
-    points.push([sourceMax, previewMax]);
-    anchorCache = points;
-    return points;
+    const end = [sourceMax, previewMax];
+    const points = new Map([[0, [0, 0]], [blocks.length + 1, end]]);
+    anchorCache = { blocks, points, end };
+    return anchorCache;
   }
 
-  function mappedScroll(points, value, axis) {
-    let left = 0;
-    let right = points.length - 1;
+  function mappedScroll({ blocks, points, end }, value, axis) {
+    const otherAxis = 1 - axis;
     if (value <= 0) return 0;
-    if (value >= points[right][axis]) return points[right][1 - axis];
+    if (value >= end[axis]) return end[otherAxis];
+    const layout = getLayout();
+    const viewportOffset = previewScroll.scrollTop - previewScroll.getBoundingClientRect().top;
+
+    // Only measure the blocks encountered by the binary search and reuse their geometry.
+    function pointAt(index) {
+      const cached = points.get(index);
+      if (cached) return cached;
+      const block = blocks[index - 1];
+      const y = sourcePosition(Number(block.dataset.sourceOffset), false, layout).y;
+      const previewY = block.getBoundingClientRect().top + viewportOffset;
+      const point = [clamp(y - 14, 0, end[0]), clamp(previewY - 14, 0, end[1])];
+      points.set(index, point);
+      return point;
+    }
+
+    let left = 0;
+    let right = blocks.length + 1;
     while (right - left > 1) {
       const middle = (left + right) >>> 1;
-      if (points[middle][axis] <= value) left = middle;
+      if (pointAt(middle)[axis] <= value) left = middle;
       else right = middle;
     }
-    const ratio = (value - points[left][axis]) / (points[right][axis] - points[left][axis]);
-    const otherAxis = 1 - axis;
-    return points[left][otherAxis] + ratio * (points[right][otherAxis] - points[left][otherAxis]);
+    const lower = pointAt(left);
+    const upper = pointAt(right);
+    const ratio = (value - lower[axis]) / (upper[axis] - lower[axis]);
+    return lower[otherAxis] + ratio * (upper[otherAxis] - lower[otherAxis]);
   }
 
   function synchronize(from) {
@@ -311,6 +346,10 @@
 
   outlineButton.addEventListener('click', () => setOutline(outlinePanel.hidden));
   outlineClose.addEventListener('click', () => setOutline(false, true));
+  outlineList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-heading]');
+    if (button) jumpToHeading(outlineRows.get(button.dataset.heading));
+  });
   outlinePanel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') setOutline(false, true);
   });
@@ -350,9 +389,8 @@
     refreshOutline();
   });
   document.addEventListener('editor:document', () => {
-    currentHeading = '';
+    setCurrentHeading('');
     pendingPreviewJump = undefined;
-    outlineSignature = '';
     invalidateLayout();
     resetPendingScroll();
     refreshOutline();

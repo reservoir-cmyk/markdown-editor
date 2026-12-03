@@ -155,6 +155,7 @@ window.renderMarkdown = (() => {
     return locateBlock(token, renderer[type].call(this, token));
   }]));
   const parser = new window.marked.Marked({ gfm: true });
+  let lastAnalysis;
   parser.use({ renderer: {
     ...locatedRenderer,
     html(token) {
@@ -164,6 +165,7 @@ window.renderMarkdown = (() => {
   } });
 
   function analyzeSource(source) {
+    if (lastAnalysis?.source === source) return lastAnalysis;
     const lineStarts = [0];
     for (const newline of source.matchAll(/\r\n?|\n/g)) {
       lineStarts.push(newline.index + newline[0].length);
@@ -171,10 +173,12 @@ window.renderMarkdown = (() => {
     const tokens = parser.lexer(source);
     const blocks = [];
     const headings = [];
+    const headingTokens = [];
 
     function collectHeading(token, line, start) {
       const heading = { level: token.depth, start, line: line + 1, text: token.text };
       headings.push(heading);
+      headingTokens.push(token);
       blockOrigins.set(token, heading.start);
     }
 
@@ -185,7 +189,9 @@ window.renderMarkdown = (() => {
         else if (child.type === "list") collectChildHeadings(child.items, line);
         else if (child.type === "list_item" || child.type === "blockquote") collectChildHeadings(child.tokens, line);
 
-        line += child.raw.match(/\n/g)?.length ?? 0;
+        for (let newline = child.raw.indexOf('\n'); newline !== -1; newline = child.raw.indexOf('\n', newline + 1)) {
+          line += 1;
+        }
       }
     }
 
@@ -196,9 +202,9 @@ window.renderMarkdown = (() => {
     for (const token of tokens) {
       const startLine = line;
       const start = (lineStarts[line] ?? source.length) + offset - normalizedLineStart;
-      for (const newline of token.raw.matchAll(/\n/g)) {
+      for (let newline = token.raw.indexOf('\n'); newline !== -1; newline = token.raw.indexOf('\n', newline + 1)) {
         line += 1;
-        normalizedLineStart = offset + newline.index + 1;
+        normalizedLineStart = offset + newline + 1;
       }
       offset += token.raw.length;
       const end = Math.min(source.length, (lineStarts[line] ?? source.length) + offset - normalizedLineStart);
@@ -211,7 +217,8 @@ window.renderMarkdown = (() => {
       }
     }
 
-    return { tokens, blocks, headings };
+    lastAnalysis = { source, tokens, blocks, headings, headingTokens };
+    return lastAnalysis;
   }
 
   window.markdownSourceMap = (source) => {
@@ -289,13 +296,18 @@ window.renderMarkdown = (() => {
     }
   }
 
-  function copyContent(source, destination, headingIds) {
-    for (const node of source.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        destination.append(document.createTextNode(node.data));
-        continue;
-      }
+  function stripAttributes(element) {
+    while (element.attributes.length) element.removeAttributeNode(element.attributes[0]);
+  }
+
+  function sanitizeContent(container, headingIds) {
+    let next = container.firstChild;
+    while (next) {
+      const node = next;
+      next = node.nextSibling;
+      if (node.nodeType === Node.TEXT_NODE) continue;
       if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== htmlNamespace) {
+        node.remove();
         continue;
       }
 
@@ -305,56 +317,61 @@ window.renderMarkdown = (() => {
         image.className = "markdown-image";
         imageAlts.set(image, node.getAttribute("alt") || "");
         localizeImage(image);
-        destination.append(image);
+        node.replaceWith(image);
         continue;
       }
       if (tag === "input" && node.getAttribute("type") === "checkbox") {
-        const task = document.createElement("input");
-        task.type = "checkbox";
-        task.checked = node.hasAttribute("checked");
-        task.disabled = true;
-        localizeTask(task);
-        destination.append(task);
-        if (destination.localName === "li" || destination.parentElement?.localName === "li") {
-          const item = destination.localName === "li" ? destination : destination.parentElement;
+        const checked = node.hasAttribute("checked");
+        stripAttributes(node);
+        node.type = "checkbox";
+        node.checked = checked;
+        node.disabled = true;
+        localizeTask(node);
+        if (container.localName === "li" || container.parentElement?.localName === "li") {
+          const item = container.localName === "li" ? container : container.parentElement;
           item.classList.add("task-list-item");
           item.parentElement?.classList.add("contains-task-list");
         }
         continue;
       }
-      if (!allowedTags.has(tag)) continue;
+      if (!allowedTags.has(tag)) {
+        node.remove();
+        continue;
+      }
 
-      const element = document.createElement(tag);
       const offset = node.getAttribute("data-source-offset");
+      const href = tag === "a" ? node.getAttribute("href") : null;
+      const title = tag === "a" ? node.getAttribute("title") : null;
+      const align = tag === "th" || tag === "td" ? node.getAttribute("align") : null;
+      const start = tag === "ol" ? node.getAttribute("start") : null;
+      stripAttributes(node);
+
       if (tag === "table") {
         const wrapper = document.createElement("div");
         wrapper.className = "table-scroll";
         wrapper.tabIndex = 0;
         wrapper.setAttribute("role", "region");
         localizeTable(wrapper);
-        if (offset !== null) wrapper.dataset.sourceOffset = offset;
-        wrapper.append(element);
-        destination.append(wrapper);
-      } else {
-        if (offset !== null) element.dataset.sourceOffset = offset;
-        destination.append(element);
+        if (offset !== null && /^\d+$/.test(offset)) wrapper.dataset.sourceOffset = offset;
+        node.before(wrapper);
+        wrapper.append(node);
+      } else if (offset !== null && /^\d+$/.test(offset)) {
+        node.dataset.sourceOffset = offset;
       }
 
       if (tag === "a") {
-        setLinkDestination(element, node.getAttribute("href"));
-        if (node.hasAttribute("title")) element.title = node.title;
+        setLinkDestination(node, href);
+        if (title !== null) node.title = title;
       } else if (tag === "th" || tag === "td") {
-        const align = node.getAttribute("align");
-        if (tableAlignments.has(align)) element.style.textAlign = align;
-        if (tag === "th") element.scope = "col";
+        if (tableAlignments.has(align)) node.style.textAlign = align;
+        if (tag === "th") node.scope = "col";
       } else if (tag === "ol") {
-        const start = node.getAttribute("start");
-        if (start !== null && /^\d{1,9}$/.test(start)) element.start = Number(start);
+        if (start !== null && /^\d{1,9}$/.test(start)) node.start = Number(start);
       }
 
-      copyContent(node, element, headingIds);
+      sanitizeContent(node, headingIds);
       if (/^h[1-6]$/.test(tag)) {
-        const slug = headingSlug(headingText(element)) || "section";
+        const slug = headingSlug(headingText(node)) || "section";
         const base = headingPrefix + slug;
         let id = base;
         if (headingIds.has(base)) {
@@ -366,17 +383,19 @@ window.renderMarkdown = (() => {
           headingIds.set(base, index);
         }
         headingIds.set(id, 1);
-        element.id = id;
+        node.id = id;
       }
     }
   }
 
-  return (source) => {
+  function renderTokens(tokens) {
     // A template parses off-document, so even parsed images stay inert.
     const template = document.createElement("template");
-    template.innerHTML = parser.parser(analyzeSource(source).tokens);
-    const preview = document.createDocumentFragment();
-    copyContent(template.content, preview, new Map());
-    return preview;
-  };
+    template.innerHTML = parser.parser(tokens);
+    sanitizeContent(template.content, new Map());
+    return template.content;
+  }
+
+  window.renderMarkdownOutline = (source) => renderTokens(analyzeSource(source).headingTokens);
+  return (source) => renderTokens(analyzeSource(source).tokens);
 })();
