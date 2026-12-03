@@ -1347,3 +1347,25 @@ button:disabled { cursor: default; }
     margin: -1px;
   }
 }
+
+.collab-dialog { inline-size: min(680px, calc(100% - 24px)); }
+.collab-dialog .collab-fields { display: grid; gap: 10px; margin-block: 12px; }
+.collab-dialog .collab-fields label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.collab-dialog input[type="text"], .collab-dialog input[type="password"] {
+  font: inherit; color: inherit; padding: 7px 9px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--paper);
+}
+.collab-dialog textarea {
+  font-family: var(--mono); font-size: 11.5px; inline-size: 100%;
+  padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--source-paper); color: inherit; resize: vertical;
+}
+.collab-state { font-weight: 650; }
+.collab-peer { color: var(--muted); min-block-size: 1.2em; }
+.collab-code {
+  font-family: var(--mono); font-size: 24px; letter-spacing: .12em;
+  text-align: center; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--green-wash);
+}
+.collab-confirm { display: flex; gap: 8px; align-items: center; }
+.collab-conflict { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px 12px; margin-block: 12px; }

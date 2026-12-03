@@ -34,6 +34,7 @@
     <symbol id="icon-outline" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M12 18h8M4 12h.1M8 18h.1"/></symbol>
     <symbol id="icon-sync" viewBox="0 0 24 24"><path d="M7.5 20V4m-3 3 3-3 3 3m6-3v16m-3-3 3 3 3-3"/></symbol>
     <symbol id="icon-history" viewBox="0 0 24 24"><path d="M4 5v5h5m-4.9-.5A8 8 0 1 1 5 17m7-9v4l2.5 1.5"/></symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M16 5.4a3.2 3.2 0 0 1 0 5.9m1.8 3.9c1.5.7 2.4 2 2.7 4.3"/></symbol>
     <symbol id="icon-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17m-17 4.5h17M9 5v14m6-14v14"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="icon-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
@@ -146,6 +147,9 @@
           <button class="workspace-tool" type="button" id="table-button" aria-haspopup="dialog" aria-controls="table-dialog" title="Markdownの表を作成・編集" data-en-title="Insert or edit a Markdown table">
             <svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><span data-en="Table">表</span>
           </button>
+          <button class="workspace-tool" type="button" id="collab-button" aria-haspopup="dialog" aria-controls="collab-dialog" aria-pressed="false" title="サーバなしの暗号化共同編集" data-en-title="Serverless encrypted collaboration">
+            <svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg><span data-en="Collab">共同編集</span>
+          </button>
         </div>
       </div>
       <div class="workspace" id="workspace" data-mode="split" role="tabpanel">
@@ -246,6 +250,52 @@ __SEARCH_PANEL__
   </dialog>
 __TABLE_DIALOG__
 __REFERENCE_DIALOG__
+  <dialog class="editor-dialog collab-dialog" id="collab-dialog" aria-labelledby="collab-title" aria-describedby="collab-description">
+    <div class="dialog-header">
+      <h2 id="collab-title" data-en="Collaboration">共同編集</h2>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="共同編集を閉じる" data-en-aria-label="Close collaboration" autofocus><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
+    </div>
+    <p class="dialog-description" id="collab-description" data-en="Edit together over an end-to-end-encrypted WebRTC connection. There is no server: invitation and answer codes are exchanged by hand, and only peers on the same LAN or VPN can connect.">WebRTCの暗号化接続で一緒に編集します。サーバはなく、招待と応答のコードは手で交換します。接続できるのは同じLAN／VPN内の相手だけです。</p>
+    <p class="collab-state" id="collab-state" role="status"></p>
+    <p class="collab-peer" id="collab-peer"></p>
+    <div class="collab-fields">
+      <label><span data-en="Your display name">表示名</span>
+        <input type="text" id="collab-name" maxlength="32" autocomplete="off" spellcheck="false">
+      </label>
+      <label><span data-en="Shared passphrase (8+ characters, never stored)">合言葉（8文字以上、保存されません）</span>
+        <input type="password" id="collab-passphrase" maxlength="128" autocomplete="new-password">
+      </label>
+      <label><span data-en="Your invitation or answer — give this to your peer">自分の招待／応答（相手に渡す）</span>
+        <textarea id="collab-local" rows="4" readonly spellcheck="false"></textarea>
+      </label>
+      <label><span data-en="Peer's invitation or answer — paste it here">相手の招待／応答（ここに貼る）</span>
+        <textarea id="collab-remote" rows="4" spellcheck="false"></textarea>
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="tool-button" id="collab-create" data-en="Create invitation">招待を作成</button>
+      <button type="button" class="tool-button" id="collab-accept" data-en="Accept invitation, create answer">招待を受けて応答を作成</button>
+      <button type="button" class="tool-button" id="collab-apply" data-en="Apply answer">応答を適用</button>
+    </div>
+    <div class="collab-code-wrap" id="collab-code-wrap" hidden>
+      <p data-en="Verification code — compare it with your peer over a separate channel (voice, another app). Only enable editing if it matches exactly.">確認コード — 別の経路（音声や別のアプリ）で相手と照合してください。完全に一致した場合だけ編集を有効にしてください。</p>
+      <p class="collab-code" id="collab-code"></p>
+      <label class="collab-confirm"><input type="checkbox" id="collab-confirm-check"> <span data-en="The codes match">コードが一致しました</span></label>
+      <div class="dialog-actions">
+        <button type="button" class="tool-button" id="collab-confirm" disabled data-en="Enable editing">編集を有効にする</button>
+      </div>
+    </div>
+    <div class="collab-conflict" id="collab-conflict" hidden>
+      <p data-en="Revisions diverged, so sync is paused. Choose whose copy wins:">版が食い違ったため、同期を止めています。どちらの版で揃えるか選んでください：</p>
+      <div class="dialog-actions">
+        <button type="button" class="tool-button" id="collab-send-mine" data-en="Use my copy">自分の版で上書き</button>
+        <button type="button" class="tool-button" id="collab-take-theirs" data-en="Use their copy">相手の版を受け入れる</button>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="tool-button" id="collab-disconnect" data-en="Disconnect">切断</button>
+    </div>
+  </dialog>
   <template id="sample-en" data-filename="First notes.md"><pre>
 # Getting started with Markdown
 
@@ -275,5 +325,6 @@ The preview updates as you type.
   <script>__EDIT_TOOLS__</script>
   <script>__REFERENCE__</script>
   <script>__EXPORT__</script>
+  <script>__COLLAB__</script>
 </body>
 </html>

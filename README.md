@@ -22,6 +22,16 @@ A Japanese and English Markdown editor that runs in your browser. Download the H
 
 The editor includes a live preview, find and replace, a heading outline, scroll sync, draft history, a table editor, and a Markdown reference. Saving back to the original file requires browser write permission. Downloading a Markdown copy also works.
 
+## 共同編集 / Collaboration
+
+**共同編集** から、もう1人と暗号化した共同編集ができます。サーバは使いません。招待と応答のコードを手で交換し、合言葉を両方で入力し、画面に出る確認コードが一致したことを別の経路で確かめてから編集が始まります。本文は端末間暗号化（ECDH＋合言葉由来の鍵、AES-GCM）で守られ、鍵はメモリ内だけにあり、切断で消えます。サーバが本文や鍵を見ることはありません。
+
+守れないもの：STUN/TURNを使わないため、接続できるのは同じLAN／VPN内の相手だけです。招待コードの交換自体は盗み見られても本文は読めませんが、合言葉と比較確認を怠ると、なりすましを防げません。また、確認済みの相手は共同編集者として自由に書けます。
+
+From **Collab**, you can edit with one other person over an encrypted connection. There is no server: invitation and answer codes are exchanged by hand, both sides enter a shared passphrase, and editing starts only after both confirm that the verification code on screen matches, compared over a separate channel. The text is end-to-end encrypted (ECDH mixed with a passphrase-derived key, AES-GCM); keys live in memory only and are wiped on disconnect. No server ever sees the text or the keys.
+
+What it does not protect: with no STUN/TURN, only peers on the same LAN or VPN can connect. Intercepting the exchanged codes does not reveal the text, but skipping the passphrase or the code comparison removes the protection against impersonation. A verified peer can still type anything a human collaborator could.
+
 ## ビルド / Build
 
 編集用のソースは [src/](src/) にあります。次のコマンドで単体のHTMLを生成します。

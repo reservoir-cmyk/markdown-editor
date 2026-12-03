@@ -17,6 +17,7 @@ scripts = {
     "__EDIT_TOOLS__": "\n" + (work / "edit-tools.js").read_text(encoding="utf-8"),
     "__REFERENCE__": "\n" + (work / "reference.js").read_text(encoding="utf-8"),
     "__EXPORT__": "\n" + (work / "export.js").read_text(encoding="utf-8"),
+    "__COLLAB__": "\n" + (work / "collab.js").read_text(encoding="utf-8"),
 }
 fragments = {
     "__SEARCH_PANEL__": (work / "search-panel.html").read_text(encoding="utf-8"),
