@@ -209,6 +209,94 @@ test('disconnect wipes the session and later peer edits do not arrive', async ()
   assert.equal(src(pair1.A).value, aDoc);
 });
 
+// ---- Diagnostics: candidate classification, verdict mapping, redaction ----
+// The loopback/ICE stages themselves are browser-only and are NOT faked
+// here; what is tested is the pure logic the status screen is built on:
+// candidate summarising, the symptom -> verdict mapping (three levels,
+// plain-language main text included), and report redaction.
+const diagWin = makeInstance('https://diag.example/');
+await sleep(250);
+const diag = diagWin.window.tsuzuriCollab.diagnostics;
+assert.ok(diag, 'diagnostics hook is exposed');
+
+const CAND = {
+  hostUdp: 'candidate:842163049 1 udp 1677729535 192.168.1.5 53142 typ host generation 0',
+  mdns: 'candidate:2999745851 1 udp 1677729535 9f3e2a1b-1111-4222-8333-444455556666.local 53143 typ host generation 0',
+  srflx: 'candidate:842163050 1 udp 1677729535 203.0.113.9 40000 typ srflx raddr 192.168.1.5 rport 53142',
+  tcpHost: 'candidate:842163051 1 tcp 1518280447 10.0.0.2 9 typ host tcptype active',
+};
+const envOk = {
+  browser: 'Edge', windows: true, ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/120.0',
+  protocol: 'file:', secureContext: true, rtc: true, crypto: true, dataChannel: true,
+};
+const iceOk = diag.summarizeCandidates([CAND.hostUdp, CAND.tcpHost], 'complete');
+
+test('diagnostics: candidate summary counts types, transports and mDNS masking', () => {
+  const s = diag.summarizeCandidates([CAND.hostUdp, CAND.mdns, CAND.srflx, CAND.tcpHost], 'complete');
+  assert.deepEqual(
+    { total: s.total, host: s.byType.host, srflx: s.byType.srflx, relay: s.byType.relay, udp: s.byTransport.udp, tcp: s.byTransport.tcp, mdns: s.mdns, completed: s.completed },
+    { total: 4, host: 3, srflx: 1, relay: 0, udp: 3, tcp: 1, mdns: 1, completed: true });
+  assert.equal(diag.interpretIce(s), 'ok');
+  assert.equal(diag.interpretIce(diag.summarizeCandidates([CAND.mdns], 'complete')), 'mdns-normal',
+    'mDNS-only host candidates are the normal Windows Chrome/Edge case');
+});
+
+test('diagnostics: verdict mapping — no candidates and missing APIs are hard failures', () => {
+  const empty = diag.summarizeCandidates([], 'timeout');
+  assert.equal(diag.interpretIce(empty), 'no-candidates');
+  const v1 = diag.computeVerdict({ env: envOk, ice: empty, loopback: { status: 'ok' } });
+  assert.equal(v1.level, 'ng');
+  assert.equal(v1.title.ja, 'この環境では共同編集は使えません');
+  assert.ok(v1.main.ja.includes('間違えたわけではありません'), 'main text must not blame the user');
+  const v2 = diag.computeVerdict({ env: { ...envOk, rtc: false }, ice: null, loopback: null });
+  assert.equal(v2.level, 'ng');
+  assert.equal(v2.code, 'unsupported');
+});
+
+test('diagnostics: verdict mapping — public-only and no-UDP point at the Edge policy, loopback timeout fails', () => {
+  const pub = diag.computeVerdict({ env: envOk, ice: diag.summarizeCandidates([CAND.srflx], 'complete'), loopback: { status: 'ok' } });
+  assert.equal(pub.level, 'ng');
+  assert.equal(pub.code, 'public-only');
+  const allDetails = pub.details.map((g) => g.ja + g.en).join('\n');
+  assert.ok(allDetails.includes('WebRtcLocalhostIpHandling'));
+  assert.ok(allDetails.includes('WebRtcLocalIpsAllowedUrls'), 'file: origin guidance is included');
+  assert.ok(allDetails.includes('edge://webrtc-internals'));
+  const noUdp = diag.computeVerdict({ env: envOk, ice: diag.summarizeCandidates([CAND.tcpHost], 'complete'), loopback: { status: 'ok' } });
+  assert.equal(noUdp.level, 'ng');
+  assert.equal(noUdp.code, 'no-udp');
+  const lb = diag.computeVerdict({ env: envOk, ice: iceOk, loopback: { status: 'timeout' } });
+  assert.equal(lb.level, 'ng');
+  assert.equal(lb.code, 'loopback-fail');
+});
+
+test('diagnostics: verdict mapping — all OK passes with the peer-side caveat, unknowns stay partial', () => {
+  const ok = diag.computeVerdict({ env: envOk, ice: iceOk, loopback: { status: 'ok' } });
+  assert.equal(ok.level, 'ok');
+  assert.ok(ok.main.ja.includes('相手側'), 'passing verdict must carry the other-side caveat');
+  const partial = diag.computeVerdict({ env: envOk, ice: null, loopback: { status: 'unknown' } });
+  assert.equal(partial.level, 'partial');
+  assert.equal(partial.title.ja, '一部確認できませんでした');
+});
+
+test('diagnostics: report and admin request never contain raw addresses', () => {
+  const ok = diag.computeVerdict({ env: envOk, ice: iceOk, loopback: { status: 'ok' } });
+  const report = diag.buildReport({
+    at: '2026-01-01T00:00:00.000Z', env: envOk,
+    ice: diag.summarizeCandidates([CAND.hostUdp, CAND.mdns], 'complete'), iceMs: 12,
+    loopback: { status: 'ok', ms: 3 }, verdict: ok,
+    notes: 'peer at 192.168.1.5 named abc123.local refused',
+  });
+  assert.ok(!report.includes('192.168.1.5'), 'no raw IPv4 in the report');
+  assert.ok(!report.includes('203.0.113.9'), 'no srflx address in the report');
+  assert.ok(!report.includes('abc123.local'), 'no .local hostname in the report');
+  assert.ok(report.includes('mDNS-masked 1'));
+  const admin = diag.generateAdminRequest({ ice: diag.summarizeCandidates([], 'timeout'), loopback: { status: 'fail' }, verdict: { code: 'no-candidates' } });
+  assert.ok(admin.includes('WebRtcLocalhostIpHandling'));
+  assert.ok(admin.includes('WebRtcUdpPortRange'));
+  assert.ok(admin.includes('50000'));
+  assert.ok(!/\b\d{1,3}(?:\.\d{1,3}){3}\b/.test(admin), 'admin request carries no IP addresses');
+});
+
 // ---- Pair 2: wrong passphrase ---------------------------------------------
 const pair2 = await connectPair('correct-horse-1', 'WRONG-horse-999');
 

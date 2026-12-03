@@ -256,6 +256,17 @@ __REFERENCE_DIALOG__
       <form method="dialog"><button type="submit" class="icon-button" aria-label="共同編集を閉じる" data-en-aria-label="Close collaboration" autofocus><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
     </div>
     <p class="dialog-description" id="collab-description" data-en="Edit together over an end-to-end-encrypted WebRTC connection. There is no server: invitation and answer codes are exchanged by hand, and only peers on the same LAN or VPN can connect.">WebRTCの暗号化接続で一緒に編集します。サーバはなく、招待と応答のコードは手で交換します。接続できるのは同じLAN／VPN内の相手だけです。</p>
+    <div class="collab-verdict-card" id="collab-verdict-card" data-level="unknown">
+      <h3 id="collab-verdict-title" data-en="Checking this device…">この端末を確認しています…</h3>
+      <p id="collab-verdict-main" data-en="A short self-test runs automatically. It only takes a few seconds.">短い自己診断を自動で実行します。数秒だけお待ちください。</p>
+      <details id="collab-verdict-details" hidden>
+        <summary data-en="Technical details for administrators">技術詳細（管理者向け）</summary>
+        <p class="diag-stage-hint" id="collab-verdict-tech"></p>
+      </details>
+      <div class="dialog-actions">
+        <button type="button" class="tool-button" id="collab-admin-copy" hidden data-en="Copy a request message for your administrator">管理者に渡す文面をコピー</button>
+      </div>
+    </div>
     <p class="collab-state" id="collab-state" role="status"></p>
     <p class="collab-peer" id="collab-peer"></p>
     <div class="collab-fields">
@@ -294,6 +305,21 @@ __REFERENCE_DIALOG__
     </div>
     <div class="dialog-actions">
       <button type="button" class="tool-button" id="collab-disconnect" data-en="Disconnect">切断</button>
+    </div>
+    <div class="collab-diag" id="collab-diag">
+      <h3 data-en="Connection test / Status">接続テスト／状態確認</h3>
+      <p data-en="Runs a staged self-test on this machine only: environment, ICE candidate gathering, and an in-page loopback connection. No peer and no server are involved. This page cannot read Windows Firewall or browser policy settings — it can only infer likely causes from symptoms, so treat the hints as things to check, not certainties.">このマシンだけで段階的に自己診断します（環境、ICE候補の収集、ページ内ループバック接続）。相手もサーバも使いません。このページは Windows Firewall やブラウザのポリシー設定を直接読めないため、原因は症状からの推定です。案内は「確認先」として読んでください。</p>
+      <div class="dialog-actions">
+        <button type="button" class="tool-button" id="collab-diag-run" data-en="Run connection test">接続テストを実行</button>
+        <button type="button" class="tool-button" id="collab-diag-copy" disabled data-en="Copy diagnostic report">診断レポートをコピー</button>
+      </div>
+      <ol class="collab-diag-stages" id="collab-diag-stages">
+        <li data-diag-stage="env"><span class="diag-stage-name" data-en="Environment">環境</span> <span class="diag-stage-status"></span><p class="diag-stage-hint"></p></li>
+        <li data-diag-stage="ice"><span class="diag-stage-name" data-en="ICE candidates">ICE候補</span> <span class="diag-stage-status"></span><p class="diag-stage-hint"></p></li>
+        <li data-diag-stage="loopback"><span class="diag-stage-name" data-en="Loopback connection">ループバック接続</span> <span class="diag-stage-status"></span><p class="diag-stage-hint"></p></li>
+        <li data-diag-stage="verdict"><span class="diag-stage-name" data-en="Verdict">切り分け</span> <span class="diag-stage-status"></span><p class="diag-stage-hint"></p></li>
+      </ol>
+      <textarea id="collab-diag-report" rows="8" readonly spellcheck="false" hidden aria-label="診断レポート" data-en-aria-label="Diagnostic report"></textarea>
     </div>
   </dialog>
   <template id="sample-en" data-filename="First notes.md"><pre>

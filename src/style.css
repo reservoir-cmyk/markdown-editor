@@ -1369,3 +1369,19 @@ button:disabled { cursor: default; }
 }
 .collab-confirm { display: flex; gap: 8px; align-items: center; }
 .collab-conflict { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px 12px; margin-block: 12px; }
+.collab-verdict-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px 12px; margin-block: 12px; background: var(--paper); }
+.collab-verdict-card h3 { font-size: 17px; margin-block: 2px 6px; }
+.collab-verdict-card p { margin-block: 4px; }
+.collab-verdict-card[data-level="ng"] { border-color: #b3261e; background: #fdecea; }
+.collab-verdict-card[data-level="ok"] { border-color: var(--green); background: var(--green-wash); }
+.collab-verdict-card[data-level="partial"] { border-color: #b26a00; background: #fdf3e0; }
+.collab-verdict-card details { margin-block-start: 6px; }
+.collab-verdict-card summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.collab-diag { border-top: 1px solid var(--border); margin-block-start: 14px; padding-block-start: 10px; }
+.collab-diag h3 { font-size: 15px; margin-block: 4px 6px; }
+.collab-diag p { font-size: 13px; color: var(--muted); }
+.collab-diag-stages { margin-block: 10px; padding-inline-start: 20px; display: grid; gap: 8px; }
+.collab-diag-stages .diag-stage-name { font-weight: 650; }
+.collab-diag-stages .diag-stage-status { font-family: var(--mono); font-size: 12px; }
+.collab-diag-stages .diag-stage-hint { margin-block: 2px 0; white-space: pre-line; }
+.collab-diag textarea { inline-size: 100%; font-family: var(--mono); font-size: 11.5px; }
