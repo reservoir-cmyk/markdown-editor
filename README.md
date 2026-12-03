@@ -4,8 +4,6 @@
 
 A Japanese and English Markdown editor that runs in your browser. Download the HTML file to use it offline.
 
-[ブラウザで開く / Open in your browser](https://retiacole.github.io/markdown-editor/)
-
 ## 使い方
 
 1. GitHubの [index.html](index.html) を開き、**Download raw file** で保存します。
