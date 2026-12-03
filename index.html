@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA=' 'sha256-VOEfH/j79Amkzh2be/aGysJT8KA2t5h2iPgEANbA+WY='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA=' 'sha256-xQD6sOz/xgO3mdowiT0SSnaCFbex0SIh+oTASzFAP7A='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -5166,8 +5166,11 @@ window.renderMarkdown = (() => {
     const view = new DataView(iv.buffer);
     view.setUint32(4, Math.floor(sendSeq / 0x1_0000_0000));
     view.setUint32(8, sendSeq >>> 0);
+    // The sequence number is bound into the AEAD as additional data, so
+    // neither the ciphertext nor the sequence number can be altered.
     const cipher = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv }, aesKey, encoder.encode(JSON.stringify(message)));
+      { name: 'AES-GCM', iv, additionalData: encoder.encode('tsuzuri1:' + sendSeq) },
+      aesKey, encoder.encode(JSON.stringify(message)));
     channel.send(JSON.stringify({ v: 1, seq: sendSeq, iv: toB64(iv), ct: toB64(cipher) }));
   }
 
@@ -5207,7 +5210,9 @@ window.renderMarkdown = (() => {
     try {
       const iv = fromB64(envelope.iv);
       if (iv.length !== 12) throw new Error('iv');
-      plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, fromB64(envelope.ct));
+      plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv, additionalData: encoder.encode('tsuzuri1:' + envelope.seq) },
+        aesKey, fromB64(envelope.ct));
     } catch {
       badMessage(); // Includes a wrong passphrase: nothing is applied.
       return;
@@ -5548,6 +5553,10 @@ window.renderMarkdown = (() => {
       };
     },
     disconnect: teardown,
+    // Test/diagnostics hook: feeds an already-decrypted message object
+    // through the same validation and handling as a real peer message.
+    // It exposes no key material and cannot send anything.
+    receiveDecryptedForTest: (message) => handleMessage(message),
   };
 })();
 </script>

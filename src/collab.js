@@ -233,8 +233,11 @@
     const view = new DataView(iv.buffer);
     view.setUint32(4, Math.floor(sendSeq / 0x1_0000_0000));
     view.setUint32(8, sendSeq >>> 0);
+    // The sequence number is bound into the AEAD as additional data, so
+    // neither the ciphertext nor the sequence number can be altered.
     const cipher = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv }, aesKey, encoder.encode(JSON.stringify(message)));
+      { name: 'AES-GCM', iv, additionalData: encoder.encode('tsuzuri1:' + sendSeq) },
+      aesKey, encoder.encode(JSON.stringify(message)));
     channel.send(JSON.stringify({ v: 1, seq: sendSeq, iv: toB64(iv), ct: toB64(cipher) }));
   }
 
@@ -274,7 +277,9 @@
     try {
       const iv = fromB64(envelope.iv);
       if (iv.length !== 12) throw new Error('iv');
-      plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, fromB64(envelope.ct));
+      plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv, additionalData: encoder.encode('tsuzuri1:' + envelope.seq) },
+        aesKey, fromB64(envelope.ct));
     } catch {
       badMessage(); // Includes a wrong passphrase: nothing is applied.
       return;
@@ -615,5 +620,9 @@
       };
     },
     disconnect: teardown,
+    // Test/diagnostics hook: feeds an already-decrypted message object
+    // through the same validation and handling as a real peer message.
+    // It exposes no key material and cannot send anything.
+    receiveDecryptedForTest: (message) => handleMessage(message),
   };
 })();

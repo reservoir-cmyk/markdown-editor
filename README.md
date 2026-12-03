@@ -41,3 +41,15 @@ The editable source is in [src/](src/). Run this command to rebuild the standalo
 ```sh
 python3 src/build.py index.html
 ```
+
+共同編集のテスト（テスト専用の依存のみ、初回だけ `npm --prefix tests install`）:
+
+Tests for the collaboration feature (test-only dependency; install once with `npm --prefix tests install`):
+
+```sh
+node --test tests/*.test.mjs
+```
+
+このテストは、ビルド済み `index.html` を jsdom 上で2つ起動し、RTCPeerConnection をループバックのスタブに置き換えて、鍵合意・暗号・連番・検証・競合処理を通しで確認します。実ブラウザの WebRTC 接続そのものは対象外です。
+
+The suite runs two instances of the built `index.html` in jsdom with a loopback RTCPeerConnection stub and exercises key agreement, encryption, sequence numbers, validation, and conflict handling end to end. The real browser WebRTC transport itself is not covered.

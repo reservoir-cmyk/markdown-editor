@@ -1,0 +1,8 @@
+{
+  "name": "tsuzuri-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
