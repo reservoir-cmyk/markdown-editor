@@ -13,6 +13,8 @@ A Japanese and English Markdown editor that runs in your browser. Download the H
 
 ライブプレビュー、検索・置換、目次、スクロール同期、下書き履歴、表エディタ、Markdownリファレンスを利用できます。上書き保存は、ブラウザがファイルへの書き込みを許可している場合に使えます。ダウンロードによる保存もできます。
 
+言葉遊びパネルでは、本文から5・7・5の並びを拾う「拾った俳句」と、行頭の文字を繋いで読む縦読みの検出・作成ができます。俳句の数え方はかなだけを数える近似で、コードブロック内は対象外です。
+
 ## Getting started
 
 1. Open [index.html](index.html) on GitHub and choose **Download raw file**.
@@ -21,6 +23,8 @@ A Japanese and English Markdown editor that runs in your browser. Download the H
 4. Use **Export** to download HTML or save a PDF through your browser’s print dialog. Set **Document language** to specify the language of either export.
 
 The editor includes a live preview, find and replace, a heading outline, scroll sync, draft history, a table editor, and a Markdown reference. Saving back to the original file requires browser write permission. Downloading a Markdown copy also works.
+
+A Wordplay panel finds 5-7-5 sequences in your text and shows the vertical reading (tateyomi) formed by the first characters of each line, with a small tool to scaffold your own hidden message. Haiku are counted in kana only, as an approximation, and fenced code blocks are skipped.
 
 ## ビルド / Build
 

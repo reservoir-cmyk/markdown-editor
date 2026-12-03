@@ -15,6 +15,7 @@ scripts = {
     "__EDITOR__": "\n" + (work / "editor.js").read_text(encoding="utf-8"),
     "__NAVIGATION__": "\n" + (work / "navigation.js").read_text(encoding="utf-8"),
     "__EDIT_TOOLS__": "\n" + (work / "edit-tools.js").read_text(encoding="utf-8"),
+    "__WORDPLAY__": "\n" + (work / "wordplay.js").read_text(encoding="utf-8"),
     "__REFERENCE__": "\n" + (work / "reference.js").read_text(encoding="utf-8"),
     "__EXPORT__": "\n" + (work / "export.js").read_text(encoding="utf-8"),
 }

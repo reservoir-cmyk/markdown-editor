@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-1x2fAItk9AQYwohaeBEyGyte6csOxtATZ5bQm8ayce8=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -885,6 +885,48 @@ button:disabled { cursor: default; }
 }
 #outline-empty { margin: 15px 12px; color: var(--muted); font-size: 12px; }
 
+.wordplay-panel { grid-template-rows: auto minmax(0, 1fr); }
+.wordplay-body { overflow: auto; padding: 2px 12px 10px; }
+.wordplay-body section { padding-block: 9px; border-block-end: 1px solid var(--soft-border); }
+.wordplay-body section:last-child { border-block-end: none; }
+.wordplay-body h3 { margin: 3px 0 7px; color: #44574a; font-size: 12px; }
+.wordplay-list { margin: 0; padding: 0; list-style: none; }
+.wordplay-list[hidden] { display: none; }
+.wordplay-link {
+  display: block;
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #3d5344;
+  outline-offset: -2px;
+  text-align: start;
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .wordplay-link:hover, .tateyomi-char:hover { border-color: #d6e2d5; background: #e7efe3; }
+}
+.wordplay-empty, .wordplay-note { margin: 6px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.tateyomi-heads { margin: 4px 0 8px; line-height: 2.1; overflow-wrap: anywhere; }
+.tateyomi-heads[hidden] { display: none; }
+.tateyomi-char {
+  padding: 1px 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #3d5344;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wordplay-body .search-field { inline-size: 100%; margin-block-end: 7px; }
+.wordplay-body .tool-button { padding: 4px 10px; }
+
 .edit-search {
   display: grid;
   gap: 7px;
@@ -1575,6 +1617,7 @@ body.export-page {
     <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6c-2.2-1.6-5.2-2-9-1v13c3.6-1.1 6.7-.6 9 1 2.3-1.6 5.4-2.1 9-1V5c-3.8-1-6.8-.6-9 1zm0 0v13"/></symbol>
     <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
     <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
+    <symbol id="icon-wordplay" viewBox="0 0 24 24"><path d="M4 5h6M4 12h13M4 19h6"/></symbol>
     <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
   </svg>
 
@@ -1671,6 +1714,9 @@ body.export-page {
           <button class="workspace-tool" type="button" id="outline-button" aria-controls="outline-panel" aria-expanded="false">
             <svg class="icon" aria-hidden="true"><use href="#icon-outline"></use></svg><span data-en="Outline">目次</span>
           </button>
+          <button class="workspace-tool" type="button" id="wordplay-button" aria-controls="wordplay-panel" aria-expanded="false" title="俳句と縦読み" data-en-title="Haiku and vertical reading">
+            <svg class="icon" aria-hidden="true"><use href="#icon-wordplay"></use></svg><span data-en="Wordplay">言葉遊び</span>
+          </button>
           <button class="workspace-tool" type="button" id="sync-scroll" aria-pressed="true" title="編集欄とプレビューのスクロールを同期" data-en-title="Sync editor and preview scrolling">
             <svg class="icon" aria-hidden="true"><use href="#icon-sync"></use></svg><span data-en="Sync">同期</span>
           </button>
@@ -1691,6 +1737,32 @@ body.export-page {
             </div>
             <ol class="outline-list" id="outline-list"></ol>
             <p id="outline-empty" data-en="No headings yet.">見出しがまだありません。</p>
+          </aside>
+          <aside class="outline-panel wordplay-panel" id="wordplay-panel" aria-labelledby="wordplay-title" hidden>
+            <div class="outline-header">
+              <h2 id="wordplay-title"><svg class="icon" aria-hidden="true"><use href="#icon-wordplay"></use></svg><span data-en="Wordplay">言葉遊び</span></h2>
+              <button class="icon-button" type="button" id="wordplay-close" aria-label="言葉遊びを閉じる" data-en-aria-label="Close wordplay"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+            </div>
+            <div class="wordplay-body">
+              <section aria-labelledby="haiku-title">
+                <h3 id="haiku-title" data-en="Found haiku">拾った俳句</h3>
+                <ol class="wordplay-list" id="haiku-list"></ol>
+                <p class="wordplay-empty" id="haiku-empty" data-en="No 5-7-5 sequences found yet.">5・7・5はまだ見つかっていません。</p>
+              </section>
+              <section aria-labelledby="tateyomi-title">
+                <h3 id="tateyomi-title" data-en="Vertical reading">縦読み</h3>
+                <p class="tateyomi-heads" id="tateyomi-heads"></p>
+                <p class="wordplay-empty" id="tateyomi-empty" data-en="No line heads to read yet.">行頭の文字がまだありません。</p>
+                <button type="button" class="tool-button" id="tateyomi-copy" data-en="Copy line heads">行頭をコピー</button>
+              </section>
+              <section aria-labelledby="tateyomi-embed-title">
+                <h3 id="tateyomi-embed-title" data-en="Hide a message">縦読みを仕込む</h3>
+                <label class="sr-only" for="tateyomi-message" data-en="Message to hide">隠す言葉</label>
+                <input class="search-field" id="tateyomi-message" type="text" placeholder="隠す言葉" data-en-placeholder="Message to hide" autocomplete="off">
+                <button type="button" class="tool-button" id="tateyomi-insert" data-en="Insert at cursor">カーソル位置に挿入</button>
+                <p class="wordplay-note" data-en="One line is inserted per character, each starting with that character and a placeholder. Replace the placeholder with your own words. Fenced code blocks are skipped by both tools, and haiku are counted in kana only.">1文字につき1行、その文字で始まる行と下書きの目印を挿入します。目印の部分は自分の文に書き換えてください。どちらの道具もコードブロック（```）内は数えず、俳句はかなだけで数える近似です。</p>
+              </section>
+            </div>
           </aside>
           <div class="panes">
         <section class="pane source-pane" id="source-pane" aria-labelledby="source-heading">
@@ -4342,6 +4414,326 @@ window.renderMarkdown = (() => {
     if (dialog.open) renderGrid();
   });
   updateTableLabels();
+})();
+</script>
+  <script>
+(() => {
+  'use strict';
+
+  const { source, editRange, showEditor, announce } = window.markdownEditor;
+  const { text: t } = window.editorI18n;
+  const button = document.querySelector('#wordplay-button');
+  const panel = document.querySelector('#wordplay-panel');
+  const closeButton = document.querySelector('#wordplay-close');
+  const haikuList = document.querySelector('#haiku-list');
+  const haikuEmpty = document.querySelector('#haiku-empty');
+  const headsBox = document.querySelector('#tateyomi-heads');
+  const headsEmpty = document.querySelector('#tateyomi-empty');
+  const copyButton = document.querySelector('#tateyomi-copy');
+  const messageInput = document.querySelector('#tateyomi-message');
+  const insertButton = document.querySelector('#tateyomi-insert');
+  const hitLimit = 100;
+
+  let timer;
+  let scannedText;
+  let scannedLanguage;
+  let haikuHits = [];
+  let headEntries = [];
+
+  // Split the document into lines and mark the ones inside fenced code
+  // blocks (including the fence lines themselves). A fence opens on a line
+  // starting (after up to 3 spaces) with 3 or more backticks or tildes, and
+  // closes on a line whose marker is the same character and at least as long.
+  // Indented code blocks are not tracked; both tools below skip fenced code
+  // only, which is also what the panel notes say.
+  function scanLines(text) {
+    const lines = [];
+    let fence = null;
+    let start = 0;
+    for (const raw of text.split('\n')) {
+      const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+      const marker = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+      let code = fence !== null;
+      if (marker) {
+        if (!fence) {
+          fence = { char: marker[0], length: marker.length };
+          code = true;
+        } else if (marker[0] === fence.char && marker.length >= fence.length) {
+          fence = null;
+          code = true;
+        }
+      }
+      lines.push({ start, text: line, code });
+      start += raw.length + 1;
+    }
+    return lines;
+  }
+
+  // --- Haiku finder ---
+  // Mora counting is a documented approximation for kana text only:
+  // - a small kana (ゃゅょぁぃぅぇぉゎ and the katakana equivalents, plus ヶ)
+  //   adds no mora of its own and attaches to the preceding kana; a small
+  //   kana at the very start of a run counts as one mora.
+  // - っ/ッ (sokuon) and ー (the long-vowel mark) each count as one mora.
+  // - kanji and every other character break a run: their readings vary, so
+  //   the finder only reports sequences it can count in kana alone. A "hit"
+  //   is a kana run containing a 5-7-5 mora window; it is a counting match,
+  //   not a claim that the text is a poem.
+  const smallKana = new Set([...'ぁぃぅぇぉゃゅょゎァィゥェォャュョヮヶ']);
+
+  function isKana(char) {
+    const code = char.codePointAt(0);
+    return (code >= 0x3041 && code <= 0x3096)
+      || (code >= 0x30a1 && code <= 0x30fa)
+      || code === 0x30fc || code === 0x30fd || code === 0x30fe || code === 0x30f6;
+  }
+
+  function kanaRuns(line) {
+    const runs = [];
+    let run = null;
+    let index = 0;
+    for (const char of line.text) {
+      if (isKana(char)) {
+        if (!run) run = { chars: [], mora: [] };
+        run.chars.push({ char, offset: line.start + index });
+        run.mora.push(smallKana.has(char) && run.chars.length > 1 ? 0 : 1);
+      } else if (run) {
+        runs.push(run);
+        run = null;
+      }
+      index += char.length;
+    }
+    if (run) runs.push(run);
+    return runs;
+  }
+
+  function haikuInRun(run) {
+    const { chars, mora } = run;
+    const cumulative = [0];
+    for (const value of mora) cumulative.push(cumulative[cumulative.length - 1] + value);
+    // The earliest character boundary reaching each mora count; a 5-7-5
+    // window starting at character s needs boundaries at +5, +12 and +17.
+    const firstBoundary = new Map();
+    cumulative.forEach((value, index) => {
+      if (!firstBoundary.has(value)) firstBoundary.set(value, index);
+    });
+    const hits = [];
+    for (let start = 0; start < chars.length; start++) {
+      if (mora[start] === 0) continue;
+      const base = cumulative[start];
+      const five = firstBoundary.get(base + 5);
+      const twelve = firstBoundary.get(base + 12);
+      const seventeen = firstBoundary.get(base + 17);
+      if (five === undefined || twelve === undefined || seventeen === undefined) continue;
+      if (!(start < five && five < twelve && twelve < seventeen)) continue;
+      const slice = (from, to) => chars.slice(from, to).map((entry) => entry.char).join('');
+      hits.push({
+        start: chars[start].offset,
+        end: chars[seventeen - 1].offset + chars[seventeen - 1].char.length,
+        phrases: [slice(start, five), slice(five, twelve), slice(twelve, seventeen)],
+      });
+    }
+    return hits;
+  }
+
+  function findHaiku(lines) {
+    const hits = [];
+    for (const line of lines) {
+      if (line.code) continue;
+      for (const run of kanaRuns(line)) {
+        for (const hit of haikuInRun(run)) {
+          hits.push(hit);
+          if (hits.length >= hitLimit) return hits;
+        }
+      }
+    }
+    return hits;
+  }
+
+  // --- Vertical reading (tateyomi) ---
+  // The head of a line is its first character after stripping, repeatedly,
+  // any of: leading spaces/tabs, a heading marker (# …), a blockquote
+  // marker (>), a bullet marker (-, *, +), a task marker ([ ] / [x]) that
+  // follows a bullet, and an ordered-list marker (1. / 1)). Blank lines,
+  // marker-only lines and fenced code lines contribute nothing.
+  const markerPatterns = [
+    /^[ \t]+/,
+    /^#{1,6}(?:[ \t]+|$)/,
+    /^>[ \t]?/,
+    /^[-*+][ \t]+\[[ xX]\][ \t]+/,
+    /^[-*+][ \t]+/,
+    /^\d{1,9}[.)][ \t]+/,
+  ];
+
+  function lineHead(line) {
+    let rest = line;
+    let changed = true;
+    while (changed && rest) {
+      changed = false;
+      for (const pattern of markerPatterns) {
+        const match = pattern.exec(rest);
+        if (match) {
+          rest = rest.slice(match[0].length);
+          changed = true;
+        }
+      }
+    }
+    if (!rest) return null;
+    const char = [...rest][0];
+    return { char, offsetInLine: line.length - rest.length };
+  }
+
+  function findHeads(lines) {
+    const entries = [];
+    for (const line of lines) {
+      if (line.code) continue;
+      const head = lineHead(line.text);
+      if (head) entries.push({ char: head.char, offset: line.start + head.offsetInLine });
+    }
+    return entries;
+  }
+
+  function jumpTo(offset, end = offset) {
+    showEditor();
+    source.focus({ preventScroll: true });
+    source.setSelectionRange(offset, end);
+    window.markdownNavigation?.revealSource(offset);
+  }
+
+  function renderHaiku() {
+    haikuEmpty.hidden = haikuHits.length > 0;
+    haikuList.hidden = !haikuHits.length;
+    const items = haikuHits.map((hit, index) => {
+      const item = document.createElement('li');
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'wordplay-link';
+      link.dataset.index = index;
+      link.textContent = hit.phrases.join(' ');
+      item.append(link);
+      return item;
+    });
+    haikuList.replaceChildren(...items);
+  }
+
+  function renderHeads() {
+    headsEmpty.hidden = headEntries.length > 0;
+    headsBox.hidden = !headEntries.length;
+    copyButton.disabled = !headEntries.length;
+    const chars = headEntries.map((entry, index) => {
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'tateyomi-char';
+      link.dataset.index = index;
+      link.textContent = entry.char;
+      return link;
+    });
+    headsBox.replaceChildren(...chars);
+  }
+
+  function refresh() {
+    window.clearTimeout(timer);
+    if (panel.hidden) return;
+    const text = source.value;
+    const language = document.documentElement.lang;
+    if (scannedText === text && scannedLanguage === language) return;
+    scannedText = text;
+    scannedLanguage = language;
+    const lines = scanLines(text);
+    haikuHits = findHaiku(lines);
+    headEntries = findHeads(lines);
+    renderHaiku();
+    renderHeads();
+  }
+
+  function schedule() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(refresh, 120);
+  }
+
+  function setPanel(open, restoreFocus = false) {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) refresh();
+    else if (restoreFocus) button.focus();
+  }
+
+  function insertAcrostic() {
+    const message = [...messageInput.value].filter((char) => !/\s/u.test(char));
+    if (!message.length) {
+      announce(t('隠す言葉を入力してください。', 'Enter a message to hide first.'));
+      messageInput.focus();
+      return;
+    }
+    // One carrier line per character: the character itself followed by a
+    // placeholder the user replaces with their own words. This scaffolds
+    // the acrostic; it does not write the carrier sentences.
+    const block = message.map((char) => `${char}…`).join('\n');
+    const start = source.selectionStart;
+    const end = source.selectionEnd;
+    const before = source.value.slice(0, start);
+    const after = source.value.slice(end);
+    const prefix = before && !before.endsWith('\n') ? '\n' : '';
+    const suffix = after && !after.startsWith('\n') ? '\n' : '';
+    editRange(start, end, prefix + block + suffix,
+      start + prefix.length, start + prefix.length + block.length);
+    messageInput.value = '';
+    announce(t(
+      `縦読みを${message.length}行挿入しました。`,
+      `Inserted a ${message.length}-line vertical message.`,
+    ));
+  }
+
+  async function copyHeads() {
+    const text = headEntries.map((entry) => entry.char).join('');
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      announce(t('行頭の文字列をコピーしました。', 'Copied the line heads.'));
+    } catch {
+      announce(t('コピーできませんでした。', 'Could not copy the line heads.'));
+    }
+  }
+
+  button.addEventListener('click', () => setPanel(panel.hidden));
+  closeButton.addEventListener('click', () => setPanel(false, true));
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setPanel(false, true);
+  });
+  haikuList.addEventListener('click', (event) => {
+    const link = event.target.closest('button[data-index]');
+    if (!link) return;
+    const hit = haikuHits[Number(link.dataset.index)];
+    if (hit) jumpTo(hit.start, hit.end);
+  });
+  headsBox.addEventListener('click', (event) => {
+    const link = event.target.closest('button[data-index]');
+    if (!link) return;
+    const entry = headEntries[Number(link.dataset.index)];
+    if (entry) jumpTo(entry.offset);
+  });
+  copyButton.addEventListener('click', copyHeads);
+  insertButton.addEventListener('click', insertAcrostic);
+  messageInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      insertAcrostic();
+    }
+  });
+
+  source.addEventListener('input', () => {
+    if (!panel.hidden) schedule();
+  });
+  document.addEventListener('editor:preview', refresh);
+  document.addEventListener('editor:document', refresh);
+  document.addEventListener('editor:mode', refresh);
+  document.addEventListener('editor:language', () => {
+    scannedText = undefined;
+    refresh();
+  });
+
+  // Exposed for the same kind of external checks the other panels allow.
+  window.markdownWordplay = { scanLines, findHaiku, findHeads };
 })();
 </script>
   <script>

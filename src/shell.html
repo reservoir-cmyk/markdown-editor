@@ -41,6 +41,7 @@
     <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6c-2.2-1.6-5.2-2-9-1v13c3.6-1.1 6.7-.6 9 1 2.3-1.6 5.4-2.1 9-1V5c-3.8-1-6.8-.6-9 1zm0 0v13"/></symbol>
     <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
     <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
+    <symbol id="icon-wordplay" viewBox="0 0 24 24"><path d="M4 5h6M4 12h13M4 19h6"/></symbol>
     <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
   </svg>
 
@@ -137,6 +138,9 @@
           <button class="workspace-tool" type="button" id="outline-button" aria-controls="outline-panel" aria-expanded="false">
             <svg class="icon" aria-hidden="true"><use href="#icon-outline"></use></svg><span data-en="Outline">目次</span>
           </button>
+          <button class="workspace-tool" type="button" id="wordplay-button" aria-controls="wordplay-panel" aria-expanded="false" title="俳句と縦読み" data-en-title="Haiku and vertical reading">
+            <svg class="icon" aria-hidden="true"><use href="#icon-wordplay"></use></svg><span data-en="Wordplay">言葉遊び</span>
+          </button>
           <button class="workspace-tool" type="button" id="sync-scroll" aria-pressed="true" title="編集欄とプレビューのスクロールを同期" data-en-title="Sync editor and preview scrolling">
             <svg class="icon" aria-hidden="true"><use href="#icon-sync"></use></svg><span data-en="Sync">同期</span>
           </button>
@@ -157,6 +161,32 @@
             </div>
             <ol class="outline-list" id="outline-list"></ol>
             <p id="outline-empty" data-en="No headings yet.">見出しがまだありません。</p>
+          </aside>
+          <aside class="outline-panel wordplay-panel" id="wordplay-panel" aria-labelledby="wordplay-title" hidden>
+            <div class="outline-header">
+              <h2 id="wordplay-title"><svg class="icon" aria-hidden="true"><use href="#icon-wordplay"></use></svg><span data-en="Wordplay">言葉遊び</span></h2>
+              <button class="icon-button" type="button" id="wordplay-close" aria-label="言葉遊びを閉じる" data-en-aria-label="Close wordplay"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+            </div>
+            <div class="wordplay-body">
+              <section aria-labelledby="haiku-title">
+                <h3 id="haiku-title" data-en="Found haiku">拾った俳句</h3>
+                <ol class="wordplay-list" id="haiku-list"></ol>
+                <p class="wordplay-empty" id="haiku-empty" data-en="No 5-7-5 sequences found yet.">5・7・5はまだ見つかっていません。</p>
+              </section>
+              <section aria-labelledby="tateyomi-title">
+                <h3 id="tateyomi-title" data-en="Vertical reading">縦読み</h3>
+                <p class="tateyomi-heads" id="tateyomi-heads"></p>
+                <p class="wordplay-empty" id="tateyomi-empty" data-en="No line heads to read yet.">行頭の文字がまだありません。</p>
+                <button type="button" class="tool-button" id="tateyomi-copy" data-en="Copy line heads">行頭をコピー</button>
+              </section>
+              <section aria-labelledby="tateyomi-embed-title">
+                <h3 id="tateyomi-embed-title" data-en="Hide a message">縦読みを仕込む</h3>
+                <label class="sr-only" for="tateyomi-message" data-en="Message to hide">隠す言葉</label>
+                <input class="search-field" id="tateyomi-message" type="text" placeholder="隠す言葉" data-en-placeholder="Message to hide" autocomplete="off">
+                <button type="button" class="tool-button" id="tateyomi-insert" data-en="Insert at cursor">カーソル位置に挿入</button>
+                <p class="wordplay-note" data-en="One line is inserted per character, each starting with that character and a placeholder. Replace the placeholder with your own words. Fenced code blocks are skipped by both tools, and haiku are counted in kana only.">1文字につき1行、その文字で始まる行と下書きの目印を挿入します。目印の部分は自分の文に書き換えてください。どちらの道具もコードブロック（```）内は数えず、俳句はかなだけで数える近似です。</p>
+              </section>
+            </div>
           </aside>
           <div class="panes">
         <section class="pane source-pane" id="source-pane" aria-labelledby="source-heading">
@@ -273,6 +303,7 @@ The preview updates as you type.
   <script>__EDITOR__</script>
   <script>__NAVIGATION__</script>
   <script>__EDIT_TOOLS__</script>
+  <script>__WORDPLAY__</script>
   <script>__REFERENCE__</script>
   <script>__EXPORT__</script>
 </body>
