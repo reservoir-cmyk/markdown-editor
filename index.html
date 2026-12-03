@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-EaD8GUOZ3xDwHLApaPw8+V4sXLUTVz4wlBj5oGvdRfY=' 'sha256-J6zl8zKbBaTCkPOrXn0CW/GHQNsr6pI2FXvWKI0FoyU=' 'sha256-+IF9FkvTGO2kvUDZilahwVu6gaIgr8nRIICBEpUfuOY=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-yZpZHQyx29ph+AP6gDv9l4ZcvTIGKyTKoihNP/aPkGQ='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-EaD8GUOZ3xDwHLApaPw8+V4sXLUTVz4wlBj5oGvdRfY=' 'sha256-5hXCk4Pbn/N2i6Gek/sNY3aK5P24+ohzMQemfuFpe6w=' 'sha256-+IF9FkvTGO2kvUDZilahwVu6gaIgr8nRIICBEpUfuOY=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-yZpZHQyx29ph+AP6gDv9l4ZcvTIGKyTKoihNP/aPkGQ='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -1824,6 +1824,25 @@ body.export-page {
   </template>
 </dialog>
 
+  <template id="sample-en" data-filename="First notes.md"><pre>
+# Getting started with Markdown
+
+Use headings and lists to organize your ideas.
+The preview updates as you type.
+
+## What you can do with Markdown
+
+- Use **bold** for important words
+- Add *italics* for emphasis
+- Put `code` inside a sentence
+
+## Today's checklist
+
+- [x] Open the Markdown editor
+- [ ] Write a note of your own
+
+> Use **Outline** to see your headings and jump to a section.
+</pre></template>
   <article class="print-document" id="print-document" aria-hidden="true"></article>
   <p id="announcement" class="announcement" role="status" aria-atomic="true"></p>
   <noscript><p class="noscript" data-en="Enable JavaScript in your browser to use the editor.">エディタを使うには、ブラウザの JavaScript を有効にしてください。</p></noscript>
@@ -2297,9 +2316,15 @@ window.renderMarkdown = (() => {
   const historyDialog = document.querySelector('#history-dialog');
   const historyList = document.querySelector('#history-list');
   const historyEmpty = document.querySelector('#history-empty');
+  const englishSample = document.querySelector('#sample-en');
+  const samples = {
+    ja: { text: source.defaultValue, name: fileName.defaultValue },
+    en: { text: englishSample.content.textContent, name: englishSample.dataset.filename },
+  };
   const { text: t } = window.editorI18n;
   const v1DraftKey = 'tsuzuri-markdown-draft-v1';
   const draftKey = 'tsuzuri-markdown-draft-v2';
+  const untitledNames = ['無題.md', 'Untitled.md'];
   const numberFormat = new Intl.NumberFormat('ja-JP');
   const markdownExtensions = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.mdwn'];
   const markdownExtension = /\.(?:md|markdown|mdown|mkd|mkdn|mdwn)$/i;
@@ -2338,7 +2363,7 @@ window.renderMarkdown = (() => {
   let dragDepth = 0;
 
   function untitledFileName() {
-    return t('無題.md', 'Untitled.md');
+    return t(...untitledNames);
   }
 
   function pickerFileTypes() {
@@ -2395,8 +2420,14 @@ window.renderMarkdown = (() => {
   }
 
   function captureActive() {
-    active.text = source.value;
-    active.name = fileName.value;
+    const text = source.value;
+    const name = fileName.value;
+    if ((active.checkpoint.status === 'sample' || active.checkpoint.status === 'new')
+      && (active.text !== text || active.name !== name)) {
+      active.starterEdited = true;
+    }
+    active.text = text;
+    active.name = name;
     capturePosition();
   }
 
@@ -2507,6 +2538,26 @@ window.renderMarkdown = (() => {
       && version.lineEnding === doc.lineEnding && version.hasBom === doc.hasBom;
   }
 
+  function localizeStarter(doc) {
+    const { status } = doc.checkpoint;
+    const isBlankStarter = status === 'new' && doc.text === '' && untitledNames.includes(doc.name);
+    if (status !== 'sample' && !isBlankStarter) return false;
+    // Saved drafts from earlier versions may not have an edit flag, but retain their baseline and history.
+    if (doc.starterEdited || doc.file || saving.has(doc) || isDirty(doc)
+      || doc.history.some((entry) => !sameVersion(entry, doc))) return false;
+
+    const localized = isBlankStarter
+      ? { text: '', name: untitledFileName() }
+      : samples[window.editorI18n.language];
+    if (doc.text === localized.text && doc.name === localized.name) return false;
+    Object.assign(doc, localized);
+    Object.assign(doc.checkpoint, localized);
+    for (const entry of doc.history) Object.assign(entry, localized);
+    doc.selection = [0, 0, 'none'];
+    doc.sourceTop = doc.sourceLeft = doc.previewTop = 0;
+    return true;
+  }
+
   function recordHistory(doc, reason, { text = doc.text, name = doc.name, lineEnding = doc.lineEnding, hasBom = doc.hasBom } = {}) {
     const snapshot = { text, name, lineEnding, hasBom, at: Date.now(), reason };
     const previous = doc.history[0];
@@ -2546,6 +2597,7 @@ window.renderMarkdown = (() => {
       const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom } = doc;
       return {
         id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history,
+        starterEdited: doc.starterEdited || undefined,
         checkpoint: { ...checkpoint, text: checkpoint.text === text ? undefined : checkpoint.text },
       };
     });
@@ -2588,6 +2640,7 @@ window.renderMarkdown = (() => {
     if (!checkpoint) return null;
     const doc = createDocument(draft.text, draft.name, 'new', validLineEnding(draft.lineEnding), draft.hasBom === true);
     doc.checkpoint = checkpoint;
+    doc.starterEdited = draft.starterEdited === true;
     if (Array.isArray(draft.selection)) {
       doc.selection = [
         validPosition(draft.selection[0]),
@@ -3191,7 +3244,11 @@ window.renderMarkdown = (() => {
   document.addEventListener('editor:language', () => {
     window.clearTimeout(announcementTimer);
     announcement.textContent = '';
-    updateStatus();
+    captureActive();
+    const localized = documents.filter(localizeStarter);
+    if (localized.includes(active)) activateDocument(active, 'language');
+    else updateStatus();
+    if (localized.length) queueDraft();
     const empty = preview.querySelector('.preview-empty');
     if (empty) empty.textContent = emptyPreviewText();
     const error = preview.querySelector('.preview-error');
@@ -3272,7 +3329,8 @@ window.renderMarkdown = (() => {
   });
   window.markdownEditor = { source, preview, workspace, editRange, showEditor, announce };
   const restored = restoreDraft();
-  documents = restored?.documents || [createDocument(source.value, fileName.value, 'sample')];
+  documents = restored?.documents || [createDocument(samples.ja.text, samples.ja.name, 'sample')];
+  documents.forEach(localizeStarter);
   const mode = viewModes.includes(restored?.mode) ? restored.mode : initialMode;
   workspace.dataset.mode = mode;
   activateDocument(restored?.active || documents[0], 'initial');

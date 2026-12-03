@@ -22,9 +22,15 @@
   const historyDialog = document.querySelector('#history-dialog');
   const historyList = document.querySelector('#history-list');
   const historyEmpty = document.querySelector('#history-empty');
+  const englishSample = document.querySelector('#sample-en');
+  const samples = {
+    ja: { text: source.defaultValue, name: fileName.defaultValue },
+    en: { text: englishSample.content.textContent, name: englishSample.dataset.filename },
+  };
   const { text: t } = window.editorI18n;
   const v1DraftKey = 'tsuzuri-markdown-draft-v1';
   const draftKey = 'tsuzuri-markdown-draft-v2';
+  const untitledNames = ['無題.md', 'Untitled.md'];
   const numberFormat = new Intl.NumberFormat('ja-JP');
   const markdownExtensions = ['.md', '.markdown', '.mdown', '.mkd', '.mkdn', '.mdwn'];
   const markdownExtension = /\.(?:md|markdown|mdown|mkd|mkdn|mdwn)$/i;
@@ -63,7 +69,7 @@
   let dragDepth = 0;
 
   function untitledFileName() {
-    return t('無題.md', 'Untitled.md');
+    return t(...untitledNames);
   }
 
   function pickerFileTypes() {
@@ -120,8 +126,14 @@
   }
 
   function captureActive() {
-    active.text = source.value;
-    active.name = fileName.value;
+    const text = source.value;
+    const name = fileName.value;
+    if ((active.checkpoint.status === 'sample' || active.checkpoint.status === 'new')
+      && (active.text !== text || active.name !== name)) {
+      active.starterEdited = true;
+    }
+    active.text = text;
+    active.name = name;
     capturePosition();
   }
 
@@ -232,6 +244,26 @@
       && version.lineEnding === doc.lineEnding && version.hasBom === doc.hasBom;
   }
 
+  function localizeStarter(doc) {
+    const { status } = doc.checkpoint;
+    const isBlankStarter = status === 'new' && doc.text === '' && untitledNames.includes(doc.name);
+    if (status !== 'sample' && !isBlankStarter) return false;
+    // Saved drafts from earlier versions may not have an edit flag, but retain their baseline and history.
+    if (doc.starterEdited || doc.file || saving.has(doc) || isDirty(doc)
+      || doc.history.some((entry) => !sameVersion(entry, doc))) return false;
+
+    const localized = isBlankStarter
+      ? { text: '', name: untitledFileName() }
+      : samples[window.editorI18n.language];
+    if (doc.text === localized.text && doc.name === localized.name) return false;
+    Object.assign(doc, localized);
+    Object.assign(doc.checkpoint, localized);
+    for (const entry of doc.history) Object.assign(entry, localized);
+    doc.selection = [0, 0, 'none'];
+    doc.sourceTop = doc.sourceLeft = doc.previewTop = 0;
+    return true;
+  }
+
   function recordHistory(doc, reason, { text = doc.text, name = doc.name, lineEnding = doc.lineEnding, hasBom = doc.hasBom } = {}) {
     const snapshot = { text, name, lineEnding, hasBom, at: Date.now(), reason };
     const previous = doc.history[0];
@@ -271,6 +303,7 @@
       const { checkpoint, text, id, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom } = doc;
       return {
         id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history,
+        starterEdited: doc.starterEdited || undefined,
         checkpoint: { ...checkpoint, text: checkpoint.text === text ? undefined : checkpoint.text },
       };
     });
@@ -313,6 +346,7 @@
     if (!checkpoint) return null;
     const doc = createDocument(draft.text, draft.name, 'new', validLineEnding(draft.lineEnding), draft.hasBom === true);
     doc.checkpoint = checkpoint;
+    doc.starterEdited = draft.starterEdited === true;
     if (Array.isArray(draft.selection)) {
       doc.selection = [
         validPosition(draft.selection[0]),
@@ -916,7 +950,11 @@
   document.addEventListener('editor:language', () => {
     window.clearTimeout(announcementTimer);
     announcement.textContent = '';
-    updateStatus();
+    captureActive();
+    const localized = documents.filter(localizeStarter);
+    if (localized.includes(active)) activateDocument(active, 'language');
+    else updateStatus();
+    if (localized.length) queueDraft();
     const empty = preview.querySelector('.preview-empty');
     if (empty) empty.textContent = emptyPreviewText();
     const error = preview.querySelector('.preview-error');
@@ -997,7 +1035,8 @@
   });
   window.markdownEditor = { source, preview, workspace, editRange, showEditor, announce };
   const restored = restoreDraft();
-  documents = restored?.documents || [createDocument(source.value, fileName.value, 'sample')];
+  documents = restored?.documents || [createDocument(samples.ja.text, samples.ja.name, 'sample')];
+  documents.forEach(localizeStarter);
   const mode = viewModes.includes(restored?.mode) ? restored.mode : initialMode;
   workspace.dataset.mode = mode;
   activateDocument(restored?.active || documents[0], 'initial');
