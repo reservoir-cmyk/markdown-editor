@@ -1,0 +1,19 @@
+<section id="search-panel" class="edit-search" aria-label="検索・置換" data-en-aria-label="Find and replace" hidden>
+  <div class="search-row">
+    <label class="sr-only" for="search-query" data-en="Search text">検索する文字列</label>
+    <input class="search-field" id="search-query" type="search" placeholder="検索" data-en-placeholder="Find" autocomplete="off">
+    <span class="search-count" id="search-count" role="status" aria-atomic="true"></span>
+    <button type="button" class="tool-button search-icon-button" id="search-prev" title="前の一致へ（Shift + F3）" data-en-title="Previous match (Shift + F3)" aria-label="前の一致へ" data-en-aria-label="Previous match"><svg class="icon" aria-hidden="true"><use href="#icon-up"></use></svg></button>
+    <button type="button" class="tool-button search-icon-button" id="search-next" title="次の一致へ（F3）" data-en-title="Next match (F3)" aria-label="次の一致へ" data-en-aria-label="Next match"><svg class="icon" aria-hidden="true"><use href="#icon-down"></use></svg></button>
+    <button type="button" class="tool-button search-icon-button" id="search-close" title="検索を閉じる（Esc）" data-en-title="Close search (Esc)" aria-label="検索を閉じる" data-en-aria-label="Close search"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+  </div>
+  <div class="replace-row">
+    <label class="sr-only" for="replace-query" data-en="Replacement text">置換後の文字列</label>
+    <input class="search-field" id="replace-query" type="text" placeholder="置換後の文字列" data-en-placeholder="Replace with" autocomplete="off">
+    <button type="button" class="tool-button" id="replace-one" data-en="Replace">置換</button>
+    <button type="button" class="tool-button" id="replace-all" data-en="Replace all">すべて置換</button>
+  </div>
+  <div class="search-options">
+    <label><input id="search-case" type="checkbox"> <span data-en="Match case">大文字・小文字を区別</span></label>
+  </div>
+</section>

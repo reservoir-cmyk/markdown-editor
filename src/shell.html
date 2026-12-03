@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f4f3ee">
+  <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
+  <style>__STYLES__</style>
+  <style id="export-style">__EXPORT_STYLES__</style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true">
+    <symbol id="icon-feather" viewBox="0 0 24 24"><path d="M20.3 3.7c-2.6-2.6-6.9-.9-9.1 1.3-2.1 2.1-3.3 5.4-4.2 8.8l-.7 2.7 2.7-.7c3.4-.9 6.7-2.1 8.8-4.2 2.2-2.2 3.9-6.5 2.5-7.9zM3.5 20.5l10-10m-5 5h4.6"/></symbol>
+    <symbol id="icon-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-open" viewBox="0 0 24 24"><path d="M3 17.5V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 17.5 5.6 11a1.5 1.5 0 0 1 1.4-1h13a1 1 0 0 1 .9 1.4l-2.2 5.9a2 2 0 0 1-1.9 1.2H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+    <symbol id="icon-save" viewBox="0 0 24 24"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 4v6h8V4M8 20v-6h8v6"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M7 3.5h6l5 5V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5zM13 3.5V9h5m-9 4h6m-6 3h4"/></symbol>
+    <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="m5 16-.8 3.8L8 19 19 8l-3-3L5 16zm9.5-9.5 3 3"/></symbol>
+    <symbol id="icon-split" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="icon-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-12-4 14"/></symbol>
+    <symbol id="icon-heading" viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></symbol>
+    <symbol id="icon-bold" viewBox="0 0 24 24"><path d="M7 4.5h5.5c2.2 0 3.5 1.4 3.5 3.5s-1.3 3.5-3.5 3.5H7m0 0h6c2.4 0 4 1.5 4 4s-1.6 4-4 4H7v-15"/></symbol>
+    <symbol id="icon-italic" viewBox="0 0 24 24"><path d="M11 5h8M5 19h8m2-14L9 19"/></symbol>
+    <symbol id="icon-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10m-10 6h10M4 6h.1M4 12h.1M4 18h.1" stroke-linecap="round" stroke-width="2"/></symbol>
+    <symbol id="icon-checklist" viewBox="0 0 24 24"><path d="m3.5 6 1.5 1.5 3-3M11 6h9m-16.5 6 1.5 1.5 3-3M11 12h9m-16.5 6 1.5 1.5 3-3M11 18h9"/></symbol>
+    <symbol id="icon-quote" viewBox="0 0 24 24"><path d="M5 12h4v5H4v-5c0-2.6 1.3-4.3 3.5-5m8.5 5h4v5h-5v-5c0-2.6 1.3-4.3 3.5-5"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24"><path d="m10 13.8 4-4m-6.3 2.1-2.5 2.5a3.5 3.5 0 0 0 5 5l2.5-2.5M11.3 7l2.5-2.5a3.5 3.5 0 0 1 5 5L16.3 12"/></symbol>
+    <symbol id="icon-codeblock" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9-3 3 3 3m4-6 3 3-3 3"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="icon-outline" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M12 18h8M4 12h.1M8 18h.1"/></symbol>
+    <symbol id="icon-sync" viewBox="0 0 24 24"><path d="M7.5 20V4m-3 3 3-3 3 3m6-3v16m-3-3 3 3 3-3"/></symbol>
+    <symbol id="icon-history" viewBox="0 0 24 24"><path d="M4 5v5h5m-4.9-.5A8 8 0 1 1 5 17m7-9v4l2.5 1.5"/></symbol>
+    <symbol id="icon-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17m-17 4.5h17M9 5v14m6-14v14"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="icon-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6c-2.2-1.6-5.2-2-9-1v13c3.6-1.1 6.7-.6 9 1 2.3-1.6 5.4-2.1 9-1V5c-3.8-1-6.8-.6-9 1zm0 0v13"/></symbol>
+    <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
+    <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
+    <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="identity">
+        <span class="identity-icon"><svg class="icon" aria-hidden="true"><use href="#icon-feather"></use></svg></span>
+        <h1><span class="wordmark">綴</span><span class="product-name" data-en="Markdown Editor">Markdown エディタ</span></h1>
+      </div>
+      <div class="file-actions" role="group" aria-label="ファイル操作" data-en-aria-label="File actions">
+        <button class="action action-quiet" type="button" id="new-file" title="新しいファイル" data-en-title="New file">
+          <svg class="icon" aria-hidden="true"><use href="#icon-new"></use></svg><span data-en="New">新規</span>
+        </button>
+        <button class="action action-open" type="button" id="open-file" title="ファイルを開く（Ctrl / ⌘ + O）" data-en-title="Open files (Ctrl / ⌘ + O)">
+          <svg class="icon" aria-hidden="true"><use href="#icon-open"></use></svg><span data-en="Open">開く</span>
+        </button>
+        <button class="action action-copy" type="button" id="save-as" title="別名で保存（Ctrl / ⌘ + Shift + S）" data-en-title="Save as (Ctrl / ⌘ + Shift + S)">
+          <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg><span class="long-label" data-en="Save as">別名で保存</span><span class="short-label" data-en="Save as">別名</span>
+        </button>
+        <button class="action action-save" type="button" id="save-file" title="Markdownを保存（Ctrl / ⌘ + S）" data-en-title="Save Markdown (Ctrl / ⌘ + S)">
+          <svg class="icon" aria-hidden="true"><use href="#icon-save"></use></svg><span data-en="Save">保存</span>
+        </button>
+        <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,.txt,text/markdown,text/plain" aria-label="開くファイル" data-en-aria-label="Files to open" multiple hidden>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="document-bar">
+      <div class="document">
+        <label class="document-icon" for="file-name"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><span class="sr-only" data-en="File name">ファイル名</span></label>
+        <div class="document-info">
+          <div class="document-name">
+            <input id="file-name" type="text" value="はじめてのメモ.md" placeholder="ファイル名.md" data-en-placeholder="filename.md" autocomplete="off" spellcheck="false">
+            <label class="rename-icon" for="file-name" aria-hidden="true"><svg class="icon"><use href="#icon-pencil"></use></svg></label>
+          </div>
+          <div class="document-state"><span class="state-dot" aria-hidden="true"></span><span id="document-state" data-en="Sample">サンプル</span></div>
+        </div>
+      </div>
+      <div class="language-control">
+        <label class="sr-only" for="interface-language" data-en="Interface language">表示言語</label>
+        <svg class="icon" aria-hidden="true"><use href="#icon-language"></use></svg>
+        <select id="interface-language">
+          <option value="ja" lang="ja">日本語</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </div>
+      <div class="view-switch" role="group" aria-label="表示モード" data-en-aria-label="View mode">
+        <button type="button" data-mode="edit" aria-controls="source-pane" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg><span data-en="Edit">編集</span>
+        </button>
+        <button type="button" data-mode="split" aria-controls="source-pane preview-pane" aria-pressed="true">
+          <svg class="icon" aria-hidden="true"><use href="#icon-split"></use></svg><span data-en="Split">分割</span>
+        </button>
+        <button type="button" data-mode="preview" aria-controls="preview-pane" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg><span data-en="Preview">プレビュー</span>
+        </button>
+      </div>
+      <div class="document-tools" role="group" aria-label="リファレンスと書き出し" data-en-aria-label="Reference and export">
+        <button type="button" class="document-tool" id="reference-button" aria-haspopup="dialog" aria-controls="reference-dialog" title="Markdownリファレンス" data-en-title="Markdown reference">
+          <svg class="icon" aria-hidden="true"><use href="#icon-book"></use></svg><span class="document-tool-label" data-en="Reference">リファレンス</span>
+        </button>
+        <details class="export-menu" id="export-menu">
+          <summary class="document-tool" id="export-toggle" title="書き出し" data-en-title="Export">
+            <svg class="icon" aria-hidden="true"><use href="#icon-export"></use></svg><span class="document-tool-label" data-en="Export">書き出し</span><svg class="icon export-chevron" aria-hidden="true"><use href="#icon-down"></use></svg>
+          </summary>
+          <div class="export-options" role="group" aria-label="書き出し形式" data-en-aria-label="Export format">
+            <button type="button" id="export-html"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg><span data-en="Export HTML">HTMLを書き出す</span></button>
+            <button type="button" id="export-pdf"><svg class="icon" aria-hidden="true"><use href="#icon-print"></use></svg><span><span data-en="Save as PDF">PDFとして保存</span><small data-en="Use the browser print dialog">ブラウザの印刷画面から保存</small></span></button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="editor-frame">
+      <div class="workspace-bar">
+        <div id="tab-list" class="document-tabs" role="tablist" aria-label="開いているファイル" data-en-aria-label="Open documents"></div>
+        <div class="workspace-tools" role="group" aria-label="編集ツール" data-en-aria-label="Editing tools">
+          <button class="workspace-tool" type="button" id="search-button" aria-controls="search-panel" aria-expanded="false" title="検索・置換（Ctrl / ⌘ + F）" data-en-title="Find and replace (Ctrl / ⌘ + F)">
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><span data-en="Find">検索</span>
+          </button>
+          <button class="workspace-tool" type="button" id="outline-button" aria-controls="outline-panel" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-outline"></use></svg><span data-en="Outline">目次</span>
+          </button>
+          <button class="workspace-tool" type="button" id="sync-scroll" aria-pressed="true" title="編集欄とプレビューのスクロールを同期" data-en-title="Sync editor and preview scrolling">
+            <svg class="icon" aria-hidden="true"><use href="#icon-sync"></use></svg><span data-en="Sync">同期</span>
+          </button>
+          <button class="workspace-tool" type="button" id="history-button" aria-haspopup="dialog" aria-controls="history-dialog">
+            <svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span data-en="History">履歴</span>
+          </button>
+          <button class="workspace-tool" type="button" id="table-button" aria-haspopup="dialog" aria-controls="table-dialog" title="Markdownの表を作成・編集" data-en-title="Insert or edit a Markdown table">
+            <svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><span data-en="Table">表</span>
+          </button>
+        </div>
+      </div>
+      <div class="workspace" id="workspace" data-mode="split" role="tabpanel">
+        <div class="workspace-body">
+          <aside class="outline-panel" id="outline-panel" aria-labelledby="outline-title" hidden>
+            <div class="outline-header">
+              <h2 id="outline-title"><svg class="icon" aria-hidden="true"><use href="#icon-outline"></use></svg><span data-en="Outline">目次</span></h2>
+              <button class="icon-button" type="button" id="outline-close" aria-label="目次を閉じる" data-en-aria-label="Close outline"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+            </div>
+            <ol class="outline-list" id="outline-list"></ol>
+            <p id="outline-empty" data-en="No headings yet.">見出しがまだありません。</p>
+          </aside>
+          <div class="panes">
+        <section class="pane source-pane" id="source-pane" aria-labelledby="source-heading">
+          <div class="pane-bar">
+            <h2 id="source-heading"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg><label for="source">Markdown</label></h2>
+            <div class="format-actions" role="group" aria-label="Markdownの書式" data-en-aria-label="Markdown formatting">
+              <div class="format-set">
+                <button type="button" data-format="heading" aria-label="見出し" data-en-aria-label="Heading" title="見出し" data-en-title="Heading"><svg class="icon" aria-hidden="true"><use href="#icon-heading"></use></svg></button>
+                <button type="button" data-format="bold" aria-label="太字" data-en-aria-label="Bold" title="太字（Ctrl / ⌘ + B）" data-en-title="Bold (Ctrl / ⌘ + B)"><svg class="icon" aria-hidden="true"><use href="#icon-bold"></use></svg></button>
+                <button type="button" data-format="italic" aria-label="斜体" data-en-aria-label="Italic" title="斜体（Ctrl / ⌘ + I）" data-en-title="Italic (Ctrl / ⌘ + I)"><svg class="icon" aria-hidden="true"><use href="#icon-italic"></use></svg></button>
+              </div>
+              <div class="format-set">
+                <button type="button" data-format="list" aria-label="箇条書き" data-en-aria-label="Bulleted list" title="箇条書き" data-en-title="Bulleted list"><svg class="icon" aria-hidden="true"><use href="#icon-list"></use></svg></button>
+                <button type="button" data-format="task" aria-label="チェックリスト" data-en-aria-label="Task list" title="チェックリスト" data-en-title="Task list"><svg class="icon" aria-hidden="true"><use href="#icon-checklist"></use></svg></button>
+                <button type="button" data-format="quote" aria-label="引用" data-en-aria-label="Block quote" title="引用" data-en-title="Block quote"><svg class="icon" aria-hidden="true"><use href="#icon-quote"></use></svg></button>
+              </div>
+              <div class="format-set">
+                <button type="button" data-format="link" aria-label="リンク" data-en-aria-label="Link" title="リンク（Ctrl / ⌘ + K）" data-en-title="Link (Ctrl / ⌘ + K)"><svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg></button>
+                <button type="button" data-format="code" aria-label="インラインコード" data-en-aria-label="Inline code" title="インラインコード" data-en-title="Inline code"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg></button>
+                <button type="button" data-format="codeblock" aria-label="コードブロック" data-en-aria-label="Code block" title="コードブロック" data-en-title="Code block"><svg class="icon" aria-hidden="true"><use href="#icon-codeblock"></use></svg></button>
+              </div>
+            </div>
+          </div>
+__SEARCH_PANEL__
+          <div class="source-body">
+            <pre id="line-numbers" aria-hidden="true">1</pre>
+            <textarea id="source" placeholder="Markdownを書く…" data-en-placeholder="Write Markdown…" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-multiline="true">
+# はじめてのメモ
+
+見出しやリストを使って、考えを整理してみましょう。
+エディタで書いた内容は、プレビューにすぐ反映されます。
+
+## Markdownでできること
+
+- **太字**で大切な言葉を強調する
+- *斜体* で言葉にニュアンスを添える
+- `コード`を文の中に差し込む
+
+## 今日のチェックリスト
+
+- [x] Markdownエディタを開く
+- [ ] 自分のメモを書いてみる
+
+> 「目次」で見出しを一覧にし、クリックで該当箇所に移動できます。
+</textarea>
+          </div>
+        </section>
+
+        <section class="pane preview-pane" id="preview-pane" aria-labelledby="preview-heading">
+          <div class="pane-bar">
+            <h2 id="preview-heading"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg><span data-en="Preview">プレビュー</span></h2>
+            <span class="live-indicator"><span class="live-dot" aria-hidden="true"></span><span data-en="Live">ライブ</span></span>
+          </div>
+          <div class="preview-scroll" id="preview-scroll" tabindex="0" role="region" aria-label="プレビューの本文" data-en-aria-label="Preview content">
+            <article class="markdown" id="preview"></article>
+          </div>
+        </section>
+          </div>
+        </div>
+      <footer class="statusbar" aria-label="文書情報" data-en-aria-label="Document information">
+        <div class="status-counts">
+          <span class="cursor-stat" title="行と列" data-en-title="Line and column"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg><span class="sr-only" data-en="Line and column ">行と列 </span><span id="cursor-position">1:1</span></span>
+          <span><span id="line-count">1</span> <span data-en="lines">行</span></span>
+          <span><span id="char-count">0</span> <span data-en="chars">文字</span></span>
+        </div>
+        <span class="encoding">UTF-8</span>
+      </footer>
+      <div id="drop-overlay" class="drop-overlay" aria-hidden="true" hidden>
+        <div><svg class="icon" aria-hidden="true"><use href="#icon-open"></use></svg><strong data-en="Drop files to open them">ファイルをドロップして開く</strong></div>
+      </div>
+      </div>
+    </div>
+
+    <div class="stage-hints">
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-open"></use></svg><span data-en="Drag .md files here to open them">.md ファイルをここにドラッグして開く</span></span>
+      <span><kbd>Ctrl</kbd><span class="hint-divider">/</span><kbd>⌘</kbd><span class="hint-divider">+</span><kbd>S</kbd><span class="key-hint" data-en="to save">で保存</span></span>
+    </div>
+  </main>
+  <dialog class="editor-dialog history-dialog" id="history-dialog" aria-labelledby="history-title" aria-describedby="history-description">
+    <div class="dialog-header">
+      <h2 id="history-title" data-en="Draft history">下書きの履歴</h2>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="履歴を閉じる" data-en-aria-label="Close history" autofocus><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
+    </div>
+    <p class="dialog-description" id="history-description" data-en="Select an earlier version of this document to restore it.">このファイルの以前の版を選んで復元できます。</p>
+    <p class="history-empty" id="history-empty" data-en="No versions have been saved for this document yet.">このファイルの履歴はまだありません。</p>
+    <ul class="history-list" id="history-list"></ul>
+  </dialog>
+__TABLE_DIALOG__
+__REFERENCE_DIALOG__
+  <article class="print-document" id="print-document" aria-hidden="true"></article>
+  <p id="announcement" class="announcement" role="status" aria-atomic="true"></p>
+  <noscript><p class="noscript" data-en="Enable JavaScript in your browser to use the editor.">エディタを使うには、ブラウザの JavaScript を有効にしてください。</p></noscript>
+  <script>__I18N__</script>
+  <script>__MARKDOWN__</script>
+  <script>__EDITOR__</script>
+  <script>__NAVIGATION__</script>
+  <script>__EDIT_TOOLS__</script>
+  <script>__REFERENCE__</script>
+  <script>__EXPORT__</script>
+</body>
+</html>

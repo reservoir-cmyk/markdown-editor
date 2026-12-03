@@ -1,0 +1,45 @@
+<dialog class="editor-dialog reference-dialog" id="reference-dialog" aria-labelledby="reference-title">
+  <div class="dialog-header">
+    <h2 id="reference-title" data-en="Markdown reference">Markdownリファレンス</h2>
+    <form method="dialog">
+      <button class="icon-button" type="submit" aria-label="リファレンスを閉じる" data-en-aria-label="Close reference">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+      </button>
+    </form>
+  </div>
+  <p class="dialog-description" data-en="Learn the CommonMark basics and GitHub Flavored Markdown (GFM) extensions such as tables.">CommonMarkの基本と、表などのGitHub Flavored Markdown（GFM）拡張を確認できます。</p>
+  <div class="reference-toolbar">
+    <label class="sr-only" for="reference-search" data-en="Search Markdown syntax">Markdownの書式を検索</label>
+    <input class="search-field" type="search" id="reference-search" placeholder="書式を検索（例：見出し、表）" data-en-placeholder="Search syntax (e.g. headings or table)" autocomplete="off" autofocus>
+    <div class="reference-categories" role="group" aria-label="書式の分類" data-en-aria-label="Syntax categories">
+      <button class="tool-button reference-category" type="button" data-reference-category="all" aria-pressed="true" data-en="All">すべて</button>
+      <button class="tool-button reference-category" type="button" data-reference-category="basics" aria-pressed="false" data-en="Basics">基本</button>
+      <button class="tool-button reference-category" type="button" data-reference-category="blocks" aria-pressed="false" data-en="Lists and quotes">リスト・引用</button>
+      <button class="tool-button reference-category" type="button" data-reference-category="code" aria-pressed="false" data-en="Code">コード</button>
+      <button class="tool-button reference-category" type="button" data-reference-category="links" aria-pressed="false" data-en="Links and images">リンク・画像</button>
+      <button class="tool-button reference-category" type="button" data-reference-category="tables" aria-pressed="false" data-en="Tables">表</button>
+    </div>
+  </div>
+  <p class="sr-only" id="reference-status" role="status" aria-atomic="true"></p>
+  <p class="reference-empty" id="reference-empty" data-en="No matching syntax found." hidden>該当する書式が見つかりません。</p>
+  <div class="reference-list" id="reference-list"></div>
+  <template id="reference-entry-template">
+    <section class="reference-entry">
+      <div class="reference-entry-header">
+        <h3></h3>
+        <button class="tool-button reference-copy" type="button">コピー</button>
+      </div>
+      <p class="reference-detail"></p>
+      <div class="reference-example">
+        <div class="reference-column">
+          <div class="reference-example-label">書き方</div>
+          <pre class="reference-syntax" tabindex="0"><code></code></pre>
+        </div>
+        <div class="reference-column">
+          <div class="reference-example-label">表示例</div>
+          <div class="reference-preview markdown"></div>
+        </div>
+      </div>
+    </section>
+  </template>
+</dialog>

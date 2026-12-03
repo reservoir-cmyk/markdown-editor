@@ -1,0 +1,183 @@
+body.export-page {
+  color-scheme: light;
+  margin: 0;
+  background: #f4f3ee;
+}
+
+#print-document {
+  display: none;
+}
+
+.export-document {
+  box-sizing: border-box;
+  color: #25302a;
+  font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.export-page > .export-document {
+  max-inline-size: 816px;
+  margin: clamp(10px, 4vw, 48px) auto;
+  padding: clamp(24px, 6vw, 72px);
+  border: 1px solid #dedfd6;
+  border-radius: 12px;
+  background: #fffefa;
+  box-shadow: 0 4px 24px #25302a12;
+}
+
+@media screen and (max-width: 850px) {
+  .export-page > .export-document { margin-inline: clamp(8px, 3vw, 24px); }
+}
+
+.export-document > :first-child { margin-block-start: 0; }
+.export-document > :last-child { margin-block-end: 0; }
+
+.export-document :where(h1, h2, h3, h4, h5, h6) {
+  margin: 1.5em 0 .55em;
+  font-weight: 730;
+  line-height: 1.4;
+  color: #294c38;
+}
+
+.export-document h1 {
+  padding-block-end: .35em;
+  border-block-end: 1px solid #dbe3d8;
+  font: 720 clamp(27px, 5vw, 44px)/1.35 "Hiragino Mincho ProN", "Yu Mincho", YuMincho, Georgia, serif;
+  letter-spacing: .005em;
+}
+
+.export-document h2 { font-size: 1.5em; }
+.export-document h3 { font-size: 1.22em; }
+.export-document h4 { font-size: 1.08em; }
+.export-document :is(h5, h6) { font-size: 1em; }
+
+.export-document :where(p, ul, ol, blockquote, pre, .table-scroll) { margin: 0 0 1.12em; }
+.export-document :where(ul, ol) { padding-inline-start: 1.6em; }
+.export-document :where(li > ul, li > ol) { margin-block: .2em 0; }
+.export-document li + li { margin-block-start: .22em; }
+.export-document li::marker { color: #526d59; }
+
+.export-document a[href] {
+  color: #225a44;
+  text-decoration-thickness: .07em;
+  text-underline-offset: .16em;
+}
+
+.export-document :focus-visible {
+  outline: 2px solid #487b5e;
+  outline-offset: 3px;
+}
+
+.export-document blockquote {
+  padding: .2em 0 .2em 1em;
+  border-inline-start: 3px solid #89a18b;
+  color: #43544a;
+}
+
+.export-document blockquote > :last-child { margin-block-end: 0; }
+
+.export-document hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-block-start: 1px solid #d8e0d7;
+}
+
+.export-document :where(code, pre) {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", "Hiragino Sans", monospace;
+  tab-size: 4;
+}
+
+.export-document code { font-size: .88em; }
+.export-document :not(pre) > code {
+  padding: .1em .24em;
+  border: 1px solid #dce2d9;
+  border-radius: 3px;
+  background: #f2f5ef;
+  color: #2a5039;
+}
+
+.export-document pre {
+  padding: .78em .95em;
+  overflow: auto;
+  border: 1px solid #dce2d9;
+  border-radius: 5px;
+  background: #f5f7f2;
+  font-size: .94em;
+  line-height: 1.58;
+  overflow-wrap: normal;
+}
+
+.export-document pre code { font-size: inherit; }
+.export-document .table-scroll { overflow: auto; }
+
+.export-document table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: .93em;
+}
+
+.export-document :is(th, td) {
+  padding: .38em .66em;
+  border: 1px solid #d7dfd5;
+  vertical-align: top;
+  text-align: start;
+}
+
+.export-document th { background: #edf3eb; }
+
+.export-document .task-list-item { list-style: none; }
+.export-document .task-list-item input {
+  margin: 0 .52em 0 -1.55em;
+  accent-color: #285e46;
+  vertical-align: -.04em;
+}
+
+.export-document .markdown-image {
+  border: 1px solid #dce2d9;
+  border-radius: 3px;
+  padding: .08em .3em;
+  color: #43544a;
+}
+
+@media print {
+  @page { margin: 16mm 17mm; }
+
+  body, body.export-page {
+    display: block;
+    min-block-size: 0;
+    block-size: auto;
+    margin: 0;
+    background: #fff;
+  }
+
+  body > :not(.export-document) { display: none !important; }
+
+  #print-document { display: block; }
+
+  .export-document, .export-page > .export-document {
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 10.5pt;
+    line-height: 1.65;
+  }
+
+  .export-document h1 { font-size: 25pt; }
+  .export-document :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  .export-document :is(p, li) { orphans: 2; widows: 2; }
+
+  .export-document pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .export-document .table-scroll { overflow: visible; }
+  .export-document table { table-layout: fixed; }
+  .export-document thead { display: table-header-group; }
+  .export-document tr { break-inside: avoid; }
+}

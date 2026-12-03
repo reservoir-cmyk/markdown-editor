@@ -1,0 +1,23 @@
+<dialog id="table-dialog" class="editor-dialog table-dialog" aria-labelledby="table-heading" aria-describedby="table-description">
+  <div class="dialog-header">
+    <h2 id="table-heading">表を挿入</h2>
+    <button type="button" class="tool-button dialog-dismiss" id="table-close" aria-label="表の編集を閉じる" data-en-aria-label="Close table editor" title="閉じる" data-en-title="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+  </div>
+  <p class="dialog-description" id="table-description" data-en="Write Markdown in the cells and choose an alignment for each column.">セルにはMarkdownの書式を入力できます。列ごとに配置を選べます。</p>
+  <div class="table-fields">
+    <div class="table-tools" role="group" aria-label="行と列の追加" data-en-aria-label="Add rows or columns">
+      <button type="button" class="tool-button" id="table-add-row" data-en="+ Add row">＋ 行を追加</button>
+      <button type="button" class="tool-button" id="table-add-column" data-en="+ Add column">＋ 列を追加</button>
+    </div>
+    <div class="table-grid-scroll" role="region" aria-label="表の入力欄" data-en-aria-label="Table editor grid" tabindex="0">
+      <table class="table-editor-grid" id="table-editor-grid" aria-label="表のセル" data-en-aria-label="Table cells">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="tool-button" id="table-cancel" data-en="Cancel">キャンセル</button>
+    <button type="button" class="tool-button primary-button" id="table-confirm">挿入</button>
+  </div>
+</dialog>
