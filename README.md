@@ -31,3 +31,13 @@ The editable source is in [src/](src/). Run this command to rebuild the standalo
 ```sh
 python3 src/build.py index.html
 ```
+
+## テスト / Tests
+
+テストは [tests/](tests/) にあります。NodeとPython 3だけで動き、依存はありません。サニタイザ、ソースマップ、`build.py` の検証（プレースホルダとCSPハッシュ）を対象にします。
+
+Tests live in [tests/](tests/) and run with only Node and Python 3, no dependencies. They cover the sanitizer, the source map, and the build checks (placeholders and CSP hashes).
+
+```sh
+node --test tests/*.test.mjs
+```
