@@ -42,6 +42,8 @@
     <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
     <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
     <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3.5H5a1.5 1.5 0 0 0-1.5 1.5v3m17 0V5A1.5 1.5 0 0 0 19 3.5h-3m4.5 12.5v3A1.5 1.5 0 0 1 19 20.5h-3M3.5 16v3A1.5 1.5 0 0 0 5 20.5h3"/></symbol>
+    <symbol id="icon-collapse" viewBox="0 0 24 24"><path d="M9.5 3.5v3a1.5 1.5 0 0 1-1.5 1.5H5m14 0h-3a1.5 1.5 0 0 1-1.5-1.5v-3m0 17v-3A1.5 1.5 0 0 1 16 16h3M5 16h3a1.5 1.5 0 0 1 1.5 1.5v3"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -146,6 +148,9 @@
           <button class="workspace-tool" type="button" id="table-button" aria-haspopup="dialog" aria-controls="table-dialog" title="Markdownの表を作成・編集" data-en-title="Insert or edit a Markdown table">
             <svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><span data-en="Table">表</span>
           </button>
+          <button class="workspace-tool" type="button" id="focus-mode-button" aria-pressed="false" title="全画面モード（F11）" data-en-title="Full-screen mode (F11)">
+            <svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg><span data-en="Full screen">全画面</span>
+          </button>
         </div>
       </div>
       <div class="workspace" id="workspace" data-mode="split" role="tabpanel">
@@ -234,6 +239,14 @@ __SEARCH_PANEL__
       <span><svg class="icon" aria-hidden="true"><use href="#icon-open"></use></svg><span data-en="Drag .md files here to open them">.md ファイルをここにドラッグして開く</span></span>
       <span><kbd>Ctrl</kbd><span class="hint-divider">/</span><kbd>⌘</kbd><span class="hint-divider">+</span><kbd>S</kbd><span class="key-hint" data-en="to save">で保存</span></span>
     </div>
+    <div class="focus-controls">
+      <button type="button" class="focus-control" id="focus-native-button" title="ブラウザの全画面で表示" data-en-title="Use the browser's full screen">
+        <svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg><span data-en="Browser full screen">ブラウザ全画面</span>
+      </button>
+      <button type="button" class="focus-control" id="focus-exit-button" title="全画面モードを終了（Esc）" data-en-title="Exit full-screen mode (Esc)">
+        <svg class="icon" aria-hidden="true"><use href="#icon-collapse"></use></svg><span data-en="Exit">終了</span>
+      </button>
+    </div>
   </main>
   <dialog class="editor-dialog history-dialog" id="history-dialog" aria-labelledby="history-title" aria-describedby="history-description">
     <div class="dialog-header">
@@ -273,6 +286,7 @@ The preview updates as you type.
   <script>__EDITOR__</script>
   <script>__NAVIGATION__</script>
   <script>__EDIT_TOOLS__</script>
+  <script>__FOCUS_MODE__</script>
   <script>__REFERENCE__</script>
   <script>__EXPORT__</script>
 </body>

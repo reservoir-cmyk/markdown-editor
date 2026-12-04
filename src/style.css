@@ -561,6 +561,51 @@ button:disabled { cursor: default; }
 .status-counts > span, .encoding { white-space: nowrap; }
 .encoding { font-family: var(--mono); font-size: 10px; letter-spacing: .04em; }
 
+/* Full-screen mode: the editor fills the browser window. The app chrome
+   above and below the frame goes away; the workspace bar (tabs and tools)
+   and the pane bars stay, so every command remains reachable. */
+body.focus-mode .topbar,
+body.focus-mode .document-bar,
+body.focus-mode .stage-hints,
+body.focus-mode .statusbar { display: none; }
+body.focus-mode .stage {
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: 100%;
+  padding: 0;
+}
+body.focus-mode .editor-frame { border: 0; border-radius: 0; box-shadow: none; }
+
+.focus-controls { display: none; }
+body.focus-mode .focus-controls {
+  position: fixed;
+  inset-block-end: 14px;
+  inset-inline-end: 14px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+.focus-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: var(--target-size);
+  padding: 5px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 4px 16px #212b2433;
+  opacity: .94;
+}
+.focus-control .icon { inline-size: 15px; block-size: 15px; }
+@media (hover: hover) {
+  .focus-control:hover { background: #f3f3eb; opacity: 1; }
+}
+/* Already there: the way into browser fullscreen is offered only outside it. */
+body.focus-native #focus-native-button { display: none; }
+
 .stage-hints {
   display: flex;
   justify-content: space-between;

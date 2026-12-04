@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a8rVTQbEY1lzTTbgXz3O4/LVE9+u1ybe/3mKhU91PZ8=' 'sha256-v/KYlZ9cVlfv/uOaPXxVAHpGnaerRvhlqzqY0Q8yTlA=' 'sha256-Jl3LliLE64UvSGYmdyzNmqk5owUF6ATirSJRN/N9Ulo=' 'sha256-ECTuFAOzvJSAT3Cthmb4pO+MKo/H7rfPuVKQ4N4WKqA=' 'sha256-xMonQcke8ROAeyPB3DnddSpPqZcrZ5iKrHnNDrsMS3c=' 'sha256-+CWpy4K0gcN/u6QUzbLipKXPpAY9p/p1pTdShetu20E=' 'sha256-v4ISn5mEJC350Wk0KaqIq86X+zqUTwttLlgXCnqR2Y4=' 'sha256-v2KEZEkZrcA6DE8mZ1rqwtD26APuQMRgrLqfdw34lqA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f4f3ee">
   <title data-en="綴 · Markdown Editor">綴 · Markdown エディタ</title>
   <style>
@@ -570,6 +570,51 @@ button:disabled { cursor: default; }
 .cursor-stat .icon { inline-size: 14px; block-size: 14px; }
 .status-counts > span, .encoding { white-space: nowrap; }
 .encoding { font-family: var(--mono); font-size: 10px; letter-spacing: .04em; }
+
+/* Full-screen mode: the editor fills the browser window. The app chrome
+   above and below the frame goes away; the workspace bar (tabs and tools)
+   and the pane bars stay, so every command remains reachable. */
+body.focus-mode .topbar,
+body.focus-mode .document-bar,
+body.focus-mode .stage-hints,
+body.focus-mode .statusbar { display: none; }
+body.focus-mode .stage {
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: 100%;
+  padding: 0;
+}
+body.focus-mode .editor-frame { border: 0; border-radius: 0; box-shadow: none; }
+
+.focus-controls { display: none; }
+body.focus-mode .focus-controls {
+  position: fixed;
+  inset-block-end: 14px;
+  inset-inline-end: 14px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+.focus-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: var(--target-size);
+  padding: 5px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 4px 16px #212b2433;
+  opacity: .94;
+}
+.focus-control .icon { inline-size: 15px; block-size: 15px; }
+@media (hover: hover) {
+  .focus-control:hover { background: #f3f3eb; opacity: 1; }
+}
+/* Already there: the way into browser fullscreen is offered only outside it. */
+body.focus-native #focus-native-button { display: none; }
 
 .stage-hints {
   display: flex;
@@ -1576,6 +1621,8 @@ body.export-page {
     <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
     <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
     <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3.5H5a1.5 1.5 0 0 0-1.5 1.5v3m17 0V5A1.5 1.5 0 0 0 19 3.5h-3m4.5 12.5v3A1.5 1.5 0 0 1 19 20.5h-3M3.5 16v3A1.5 1.5 0 0 0 5 20.5h3"/></symbol>
+    <symbol id="icon-collapse" viewBox="0 0 24 24"><path d="M9.5 3.5v3a1.5 1.5 0 0 1-1.5 1.5H5m14 0h-3a1.5 1.5 0 0 1-1.5-1.5v-3m0 17v-3A1.5 1.5 0 0 1 16 16h3M5 16h3a1.5 1.5 0 0 1 1.5 1.5v3"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -1679,6 +1726,9 @@ body.export-page {
           </button>
           <button class="workspace-tool" type="button" id="table-button" aria-haspopup="dialog" aria-controls="table-dialog" title="Markdownの表を作成・編集" data-en-title="Insert or edit a Markdown table">
             <svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><span data-en="Table">表</span>
+          </button>
+          <button class="workspace-tool" type="button" id="focus-mode-button" aria-pressed="false" title="全画面モード（F11）" data-en-title="Full-screen mode (F11)">
+            <svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg><span data-en="Full screen">全画面</span>
           </button>
         </div>
       </div>
@@ -1786,6 +1836,14 @@ body.export-page {
     <div class="stage-hints">
       <span><svg class="icon" aria-hidden="true"><use href="#icon-open"></use></svg><span data-en="Drag .md files here to open them">.md ファイルをここにドラッグして開く</span></span>
       <span><kbd>Ctrl</kbd><span class="hint-divider">/</span><kbd>⌘</kbd><span class="hint-divider">+</span><kbd>S</kbd><span class="key-hint" data-en="to save">で保存</span></span>
+    </div>
+    <div class="focus-controls">
+      <button type="button" class="focus-control" id="focus-native-button" title="ブラウザの全画面で表示" data-en-title="Use the browser's full screen">
+        <svg class="icon" aria-hidden="true"><use href="#icon-expand"></use></svg><span data-en="Browser full screen">ブラウザ全画面</span>
+      </button>
+      <button type="button" class="focus-control" id="focus-exit-button" title="全画面モードを終了（Esc）" data-en-title="Exit full-screen mode (Esc)">
+        <svg class="icon" aria-hidden="true"><use href="#icon-collapse"></use></svg><span data-en="Exit">終了</span>
+      </button>
     </div>
   </main>
   <dialog class="editor-dialog history-dialog" id="history-dialog" aria-labelledby="history-title" aria-describedby="history-description">
@@ -4342,6 +4400,155 @@ window.renderMarkdown = (() => {
     if (dialog.open) renderGrid();
   });
   updateTableLabels();
+})();
+</script>
+  <script>
+(() => {
+  'use strict';
+
+  // Full-screen mode, in two stages:
+  //   1. "focus"  — the editor fills the whole browser window. This is a
+  //      pure layout change (a class on <body>); no document state, scroll
+  //      position, selection or undo history is touched.
+  //   2. "native" — stage 1 plus the browser's own fullscreen, entered via
+  //      the Fullscreen API from inside stage 1.
+  // The state machine below is the single source of truth for how the two
+  // layers combine, so they can never disagree about whether the mode is
+  // on. It is pure, and exported as window.tsuzuriFocusMode for the tests.
+
+  const OFF = 'off';
+  const FOCUS = 'focus';
+  const NATIVE = 'native';
+
+  function nextState(state, event) {
+    switch (event) {
+      case 'enter':
+        return state === OFF ? FOCUS : state;
+      case 'exit':
+        return OFF;
+      case 'native-on':
+        // The browser entered fullscreen while the mode is on.
+        return state === FOCUS ? NATIVE : state;
+      case 'native-off':
+        // Leaving browser fullscreen (the browser spends Esc on this)
+        // lands back in stage 1, never straight out of the mode. Arriving
+        // when the mode is already off — because exit() asked the browser
+        // to leave fullscreen — is a no-op, which keeps the layers in sync.
+        return state === NATIVE ? FOCUS : state;
+      default:
+        return state;
+    }
+  }
+
+  function needsNativeExit(state) {
+    // Exiting the mode from stage 2 must also leave browser fullscreen.
+    return state === NATIVE;
+  }
+
+  window.tsuzuriFocusMode = { nextState, needsNativeExit };
+
+  const toggleButton = document.querySelector('#focus-mode-button');
+  const exitButton = document.querySelector('#focus-exit-button');
+  const nativeButton = document.querySelector('#focus-native-button');
+  if (!toggleButton || !exitButton) return;
+
+  const preferenceKey = 'tsuzuri-focus-mode-v1';
+  const root = document.documentElement;
+  const nativeAvailable = typeof root?.requestFullscreen === 'function'
+    && document.fullscreenEnabled !== false;
+  if (nativeButton && !nativeAvailable) nativeButton.hidden = true;
+
+  let state = OFF;
+
+  function persist() {
+    try {
+      localStorage.setItem(preferenceKey, state === OFF ? 'off' : 'on');
+    } catch {
+      // The mode also works in browsers that restrict file storage.
+    }
+  }
+
+  function render() {
+    document.body.classList.toggle('focus-mode', state !== OFF);
+    document.body.classList.toggle('focus-native', state === NATIVE);
+    toggleButton.setAttribute('aria-pressed', String(state !== OFF));
+  }
+
+  function setState(event) {
+    const next = nextState(state, event);
+    if (next === state) return;
+    state = next;
+    render();
+    persist();
+  }
+
+  function enter() {
+    setState('enter');
+  }
+
+  function exit() {
+    const wasNative = needsNativeExit(state);
+    setState('exit');
+    if (wasNative && document.fullscreenElement) {
+      const result = document.exitFullscreen?.();
+      result?.catch?.(() => {});
+    }
+  }
+
+  function toggle() {
+    if (state === OFF) enter();
+    else exit();
+  }
+
+  function enterNative() {
+    if (state === OFF) enter();
+    if (!nativeAvailable || document.fullscreenElement) return;
+    try {
+      // The state advances in the fullscreenchange handler, not here: the
+      // browser is the authority on whether fullscreen actually began. A
+      // refusal simply leaves stage 1 in place.
+      const result = root.requestFullscreen();
+      result?.catch?.(() => {});
+    } catch {
+      // Stage 1 keeps working where fullscreen is unavailable or refused.
+    }
+  }
+
+  toggleButton.addEventListener('click', toggle);
+  exitButton.addEventListener('click', exit);
+  nativeButton?.addEventListener('click', enterNative);
+
+  document.addEventListener('fullscreenchange', () => {
+    setState(document.fullscreenElement ? 'native-on' : 'native-off');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'F11' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      // F11 is the browser's own fullscreen key; here it toggles stage 1,
+      // and the browser fullscreen stays one explicit click away.
+      event.preventDefault();
+      if (!event.repeat) toggle();
+      return;
+    }
+    if (event.key !== 'Escape' || state !== FOCUS) return;
+    // Esc first closes whatever is open above the editor; only a bare Esc
+    // leaves the mode. In native fullscreen the browser spends Esc on
+    // leaving fullscreen itself, and fullscreenchange lands the mode back
+    // in stage 1, so this handler only ever sees the stage 1 case.
+    if (document.querySelector('dialog[open], #export-menu[open]')) return;
+    const panel = document.querySelector('#search-panel');
+    if (panel && !panel.hidden) return;
+    const outline = document.querySelector('#outline-panel');
+    if (outline && !outline.hidden) return;
+    exit();
+  });
+
+  try {
+    if (localStorage.getItem(preferenceKey) === 'on') enter();
+  } catch {
+    // Storage may be unavailable; the mode then starts off.
+  }
 })();
 </script>
   <script>
