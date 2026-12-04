@@ -12,6 +12,7 @@ export_styles = "\n" + (work / "export.css").read_text(encoding="utf-8")
 scripts = {
     "__I18N__": "\n" + (work / "i18n.js").read_text(encoding="utf-8"),
     "__MARKDOWN__": "\n" + (work / "markdown.js").read_text(encoding="utf-8"),
+    "__RECONCILE__": "\n" + (work / "reconcile.js").read_text(encoding="utf-8"),
     "__EDITOR__": "\n" + (work / "editor.js").read_text(encoding="utf-8"),
     "__NAVIGATION__": "\n" + (work / "navigation.js").read_text(encoding="utf-8"),
     "__EDIT_TOOLS__": "\n" + (work / "edit-tools.js").read_text(encoding="utf-8"),

@@ -242,6 +242,7 @@ button:disabled { cursor: default; }
 }
 .state-dot, .live-dot { flex: none; inline-size: 6px; block-size: 6px; border-radius: 50%; background: #749581; }
 .document-state:has([data-state="dirty"]) .state-dot { background: #9a6519; }
+.document-state:has([data-unverified="true"]) .state-dot { background: #9a6519; }
 
 .view-switch {
   display: flex;
@@ -963,6 +964,13 @@ button:disabled { cursor: default; }
   margin-block-start: 15px;
 }
 .dialog-actions .tool-button { padding-inline: 12px; }
+.reconcile-file {
+  margin: 0 0 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.reconcile-actions { justify-content: stretch; }
+.reconcile-actions .tool-button { flex: 1 1 auto; }
 .primary-button { border-color: var(--green); background: var(--green); color: #fff; }
 @media (hover: hover) {
   .primary-button:not(:disabled):hover { border-color: var(--green-dark); background: var(--green-dark); color: #fff; }

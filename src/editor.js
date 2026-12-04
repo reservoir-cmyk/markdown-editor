@@ -23,6 +23,14 @@
   const historyDialog = document.querySelector('#history-dialog');
   const historyList = document.querySelector('#history-list');
   const historyEmpty = document.querySelector('#history-empty');
+  const reconcileDialog = document.querySelector('#reconcile-dialog');
+  const reconcileDescription = document.querySelector('#reconcile-description');
+  const reconcileFile = document.querySelector('#reconcile-file');
+  const reconcileDiskButton = document.querySelector('#reconcile-disk');
+  const reconcileKeepButton = document.querySelector('#reconcile-keep');
+  const reconcileBothButton = document.querySelector('#reconcile-both');
+  const reconcile = window.tsuzuriReconcile || null;
+  const handleStore = reconcile ? reconcile.handleStore : null;
   const englishSample = document.querySelector('#sample-en');
   const samples = {
     ja: { text: source.defaultValue, name: fileName.defaultValue },
@@ -40,6 +48,7 @@
     new: ['新規', 'New document'],
     opened: ['開いたファイル', 'Opened file'],
     saved: ['保存済み', 'Saved'],
+    copied: ['コピーを保存', 'Copy saved'],
   };
   const historyLabels = {
     sample: ['サンプル', 'Sample'],
@@ -116,6 +125,10 @@
       previewTop: 0,
       history: [],
       file: null,
+      pendingHandle: null,
+      unverified: false,
+      hadFile: false,
+      detachedFromFile: false,
     };
     if (status === 'sample' || status === 'opened') recordHistory(doc, status);
     return doc;
@@ -123,6 +136,15 @@
 
   function isDirty(doc) {
     return doc.text !== doc.checkpoint.text || doc.name !== doc.checkpoint.name;
+  }
+
+  // A document is unverified when it claims a file on disk (opened from one,
+  // or saved to one) but its contents have not been checked against that
+  // file: it has no live handle, its handle has not been re-validated since
+  // restore, or the user kept a draft after the file moved on disk.
+  function isUnverified(doc) {
+    if (doc.unverified) return true;
+    return !doc.file && ['opened', 'saved', 'copied'].includes(doc.checkpoint.status);
   }
 
   function capturePosition() {
@@ -240,8 +262,13 @@
       if (unsaved) window.addEventListener('beforeunload', beforeUnload);
       else window.removeEventListener('beforeunload', beforeUnload);
     }
-    documentState.textContent = dirty ? t('編集中', 'Editing') : t(...documentLabels[active.checkpoint.status]);
+    const stateText = dirty ? t('編集中', 'Editing') : t(...documentLabels[active.checkpoint.status]);
+    const unverified = isUnverified(active);
+    documentState.textContent = unverified
+      ? stateText + t(' · 未照合', ' · Not checked against file')
+      : stateText;
     documentState.dataset.state = dirty ? 'dirty' : active.checkpoint.status;
+    documentState.dataset.unverified = String(unverified);
     const currentFile = active.file && active.name === active.file.handle.name;
     saveButton.title = currentFile
       ? t('開いたファイルに上書き保存（Ctrl / ⌘ + S）', 'Save to the original file (Ctrl / ⌘ + S)')
@@ -314,6 +341,7 @@
       return {
         id, text, name, selection, sourceTop, sourceLeft, previewTop, lineEnding, hasBom, history, exportLanguage,
         starterEdited: doc.starterEdited || undefined,
+        hasFile: doc.file || doc.pendingHandle || doc.hadFile ? true : undefined,
         checkpoint: { ...checkpoint, text: checkpoint.text === text ? undefined : checkpoint.text },
       };
     });
@@ -329,6 +357,52 @@
         // File URLs can have restricted storage. The open tabs remain in memory.
       }
     }
+    syncHandles();
+  }
+
+  // File handles cannot ride along in the localStorage session JSON, so they
+  // are mirrored into IndexedDB keyed by document id. Puts are diffed against
+  // what this session already stored; pruning entries of closed documents
+  // only starts once restore-time reconciliation has had its chance to read
+  // them, so a reload never deletes a handle before it is reattached.
+  const syncedHandles = new Map();
+  let handleSyncReady = false;
+
+  function syncHandles() {
+    if (!handleStore) return;
+    const live = new Map();
+    for (const doc of documents) {
+      const handle = doc.file?.handle || doc.pendingHandle;
+      if (handle) live.set(doc.id, handle);
+    }
+    for (const [id, handle] of live) {
+      if (syncedHandles.get(id) !== handle) {
+        syncedHandles.set(id, handle);
+        handleStore.put(id, handle);
+      }
+    }
+    if (!handleSyncReady) return;
+    for (const id of [...syncedHandles.keys()]) {
+      if (!live.has(id)) {
+        syncedHandles.delete(id);
+        handleStore.remove(id);
+      }
+    }
+  }
+
+  function pruneHandles() {
+    if (!handleStore) return;
+    const live = new Set(documents.map((doc) => doc.id));
+    handleStore.keys().then((ids) => {
+      for (const id of ids) {
+        if (!live.has(id)) handleStore.remove(id);
+      }
+    }).catch(() => {});
+  }
+
+  function forgetHandle(doc) {
+    syncedHandles.delete(doc.id);
+    if (handleStore) handleStore.remove(doc.id);
   }
 
   function queueDraft() {
@@ -356,6 +430,14 @@
     if (!checkpoint) return null;
     const doc = createDocument(draft.text, draft.name, 'new', validLineEnding(draft.lineEnding), draft.hasBom === true);
     doc.checkpoint = checkpoint;
+    // Document ids stay stable across sessions: IndexedDB handle entries are
+    // keyed by them, so a restored draft must reclaim its previous id.
+    if (typeof draft.id === 'string' && /^\d+$/.test(draft.id)) {
+      doc.id = draft.id;
+      nextDocumentId = Math.max(nextDocumentId, Number(draft.id) + 1);
+    }
+    doc.hadFile = draft.hasFile === true;
+    if (doc.hadFile) doc.unverified = true;
     doc.starterEdited = draft.starterEdited === true;
     doc.exportLanguage = typeof draft.exportLanguage === 'string' ? draft.exportLanguage : undefined;
     if (Array.isArray(draft.selection)) {
@@ -404,6 +486,189 @@
     } catch {
       return null;
     }
+  }
+
+  // Restore-time reconciliation: a draft that had a file handle when it was
+  // autosaved gets the handle back from IndexedDB and is checked against the
+  // file on disk before its guarded save path is trusted again. Nothing here
+  // ever picks a side silently when both the draft and the file have moved.
+  const reconcileQueue = [];
+  let reconcileDialogBusy = false;
+
+  async function reconcileRestoredDocuments() {
+    const targets = documents.filter((doc) => doc.hadFile);
+    if (reconcile && handleStore) {
+      for (const doc of targets) {
+        if (!documents.includes(doc)) continue;
+        try {
+          await reconcileDocument(doc);
+        } catch {
+          doc.unverified = true;
+        }
+      }
+    }
+    handleSyncReady = true;
+    syncHandles();
+    pruneHandles();
+    if (active) updateStatus();
+  }
+
+  async function reconcileDocument(doc) {
+    const handle = await handleStore.get(doc.id);
+    if (!handle) {
+      doc.unverified = true;
+      return;
+    }
+    doc.pendingHandle = handle;
+    const permission = await reconcile.queryHandlePermission(handle);
+    let diskFile = null;
+    let diskContents = null;
+    let verdict = 'unreadable';
+    if (permission === 'granted') {
+      try {
+        diskFile = await handle.getFile();
+        diskContents = await decodeFile(diskFile);
+      } catch {
+        diskContents = null;
+      }
+      if (typeof diskContents === 'string') {
+        verdict = reconcile.compareDraftToDisk({
+          checkpoint: encodeDocument({ text: doc.checkpoint.text, lineEnding: doc.lineEnding, hasBom: doc.hasBom }),
+          draft: encodeDocument(doc),
+          disk: diskContents,
+        });
+      }
+    }
+    const plan = reconcile.planReconciliation({ hasHandle: true, permission, verdict });
+    if (plan === 'attach') {
+      doc.file = { handle, expected: diskContents };
+      doc.pendingHandle = null;
+      doc.unverified = false;
+      if (verdict === 'converged') {
+        // Both sides arrived at the same contents independently; the draft
+        // itself becomes the checkpoint and the file is the baseline again.
+        doc.checkpoint = { text: doc.text, name: doc.checkpoint.name, status: doc.checkpoint.status };
+      }
+      if (doc === active) updateStatus();
+      return;
+    }
+    if (plan === 'ask') {
+      await requestReconcileChoice({ doc, handle, diskFile, diskContents, verdict });
+      return;
+    }
+    // 'pending' or 'unverified': the handle stays with the document so the
+    // save flow can ask for permission on a user gesture; until a guarded
+    // read or save succeeds, the document is marked as not checked.
+    doc.unverified = true;
+    if (doc === active) updateStatus();
+  }
+
+  function detachFromFile(doc) {
+    doc.file = null;
+    doc.pendingHandle = null;
+    doc.detachedFromFile = true;
+    doc.hadFile = false;
+    doc.unverified = true;
+    forgetHandle(doc);
+  }
+
+  function requestReconcileChoice(item) {
+    return new Promise((resolve) => {
+      reconcileQueue.push({ ...item, resolve });
+      showNextReconcileChoice();
+    });
+  }
+
+  function showNextReconcileChoice() {
+    if (reconcileDialogBusy) return;
+    const item = reconcileQueue.shift();
+    if (!item) return;
+    reconcileDialogBusy = true;
+    const { doc, verdict } = item;
+    reconcileFile.textContent = doc.name;
+    reconcileDescription.textContent = verdict === 'conflict'
+      ? t(
+        'このファイルは、エディタの外でも変更され、下書きにも編集があります。どちらか一方を自動で選ぶことはありません。',
+        'This file was changed outside the editor, and your draft has edits too. Neither version will be chosen for you automatically.',
+      )
+      : t(
+        'このファイルは、エディタの外で変更されました。下書きにはまだ編集がありません。',
+        'This file was changed outside the editor. Your draft does not have edits yet.',
+      );
+    let choice = 'keep';
+    const choose = (value) => () => {
+      choice = value;
+      reconcileDialog.close();
+    };
+    const onDisk = choose('disk');
+    const onKeep = choose('keep');
+    const onBoth = choose('both');
+    reconcileDiskButton.addEventListener('click', onDisk);
+    reconcileKeepButton.addEventListener('click', onKeep);
+    reconcileBothButton.addEventListener('click', onBoth);
+    reconcileDialog.addEventListener('close', () => {
+      reconcileDiskButton.removeEventListener('click', onDisk);
+      reconcileKeepButton.removeEventListener('click', onKeep);
+      reconcileBothButton.removeEventListener('click', onBoth);
+      // Closing the dialog without choosing (Esc) keeps the draft untouched
+      // and marked unverified; nothing is opened or overwritten.
+      applyReconcileChoice(item, choice).then(() => {
+        item.resolve();
+        reconcileDialogBusy = false;
+        showNextReconcileChoice();
+      });
+    }, { once: true });
+    reconcileDialog.showModal();
+    reconcileBothButton.focus();
+  }
+
+  async function applyReconcileChoice({ doc, handle, diskFile, diskContents }, choice) {
+    if (!documents.includes(doc)) return;
+    if (choice === 'both') {
+      const diskDoc = createOpenedDocument(diskFile, diskContents, handle);
+      detachFromFile(doc);
+      documents.push(diskDoc);
+      activateDocument(diskDoc, 'open');
+      announce(t(
+        'ディスクの内容を新しいタブで開きました。下書きもそのまま残っています。',
+        'Opened the version on disk in a new tab. Your draft is unchanged.',
+      ));
+    } else if (choice === 'disk') {
+      if (isDirty(doc) && !window.confirm(t(
+        '下書きの編集を破棄して、ディスクの内容を開きますか？',
+        'Discard the edits in your draft and open the version on disk?',
+      ))) {
+        detachFromFile(doc);
+      } else {
+        recordHistory(doc, 'before');
+        const fresh = createOpenedDocument(diskFile, diskContents, handle);
+        doc.text = fresh.text;
+        doc.name = diskFile.name;
+        doc.lineEnding = fresh.lineEnding;
+        doc.hasBom = fresh.hasBom;
+        doc.checkpoint = { text: fresh.text, name: diskFile.name, status: 'opened' };
+        doc.file = { handle, expected: diskContents };
+        doc.pendingHandle = null;
+        doc.detachedFromFile = false;
+        doc.unverified = false;
+        doc.selection = [0, 0, 'none'];
+        doc.sourceTop = 0;
+        doc.sourceLeft = 0;
+        doc.previewTop = 0;
+        recordHistory(doc, 'opened', {
+          text: fresh.text, name: diskFile.name, lineEnding: fresh.lineEnding, hasBom: fresh.hasBom,
+        });
+        if (doc === active) activateDocument(doc, 'restore');
+        announce(t(
+          'ディスクの内容を開きました。',
+          'Opened the version on disk.',
+        ));
+      }
+    } else {
+      detachFromFile(doc);
+    }
+    updateStatus();
+    writeDraft();
   }
 
   function renderPreview() {
@@ -616,6 +881,7 @@
     ))) return;
     const index = documents.indexOf(doc);
     documents.splice(index, 1);
+    forgetHandle(doc);
     if (documents.length === 0) documents.push(createDocument('', untitledFileName(), 'new'));
     if (active === doc) {
       activateDocument(documents[Math.min(index, documents.length - 1)], 'close', { preservePrevious: false });
@@ -636,6 +902,7 @@
     const newline = body.match(/\r\n|\r|\n/)?.[0] || '\n';
     const doc = createDocument(body.replace(/\r\n?/g, '\n'), file.name, 'opened', newline, bom);
     if (handle) doc.file = { handle, expected: contents };
+    else doc.unverified = true;
     return doc;
   }
 
@@ -723,12 +990,12 @@
     return (hasBom ? '\uFEFF' : '') + text.replace(/\n/g, lineEnding);
   }
 
-  function finishSave(doc, snapshot, name) {
+  function finishSave(doc, snapshot, name, status = 'saved') {
     if (doc.name === snapshot.name) {
       doc.name = name;
       if (doc === active) fileName.value = name;
     }
-    doc.checkpoint = { text: snapshot.text, name, status: 'saved' };
+    doc.checkpoint = { text: snapshot.text, name, status };
     recordHistory(doc, 'saved', { ...snapshot, name });
     updateStatus();
     writeDraft();
@@ -746,7 +1013,9 @@
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 15_000);
-    finishSave(doc, snapshot, name);
+    // A download writes a new file; the original (if any) is untouched, so
+    // the checkpoint must not claim the same state as an overwrite.
+    finishSave(doc, snapshot, name, 'copied');
     announce(t('「' + name + '」のダウンロードを開始しました。', 'Downloading “' + name + '”.'));
   }
 
@@ -778,6 +1047,9 @@
       throw error;
     }
     doc.file = { handle, expected: contents };
+    doc.pendingHandle = null;
+    doc.detachedFromFile = false;
+    doc.unverified = false;
     finishSave(doc, snapshot, handle.name);
     announce(t('「' + handle.name + '」に保存しました。', 'Saved to “' + handle.name + '”.'));
   }
@@ -788,7 +1060,16 @@
     captureActive();
     const { text, name, lineEnding, hasBom } = doc;
     const snapshot = { text, name, lineEnding, hasBom };
-    const file = doc.file;
+    // A handle reattached at restore time that could not be read then joins
+    // the save flow here: permission is requested on this user gesture, and
+    // the checkpoint supplies the expected contents, so the external-change
+    // guard in writeFile still applies in full.
+    const file = doc.file || (doc.pendingHandle && !doc.detachedFromFile
+      ? {
+        handle: doc.pendingHandle,
+        expected: encodeDocument({ text: doc.checkpoint.text, lineEnding: doc.lineEnding, hasBom: doc.hasBom }),
+      }
+      : null);
     saving.add(doc);
     try {
       if (!saveAs && file && name === file.handle.name) {
@@ -1126,4 +1407,5 @@
   if (restored && documents.some(isDirty)) {
     announce(t('ブラウザに保存された下書きを復元しました。', 'Restored drafts saved in this browser.'));
   }
+  reconcileRestoredDocuments();
 })();
