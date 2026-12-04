@@ -244,6 +244,18 @@ __SEARCH_PANEL__
     <p class="history-empty" id="history-empty" data-en="No versions have been saved for this document yet.">このファイルの履歴はまだありません。</p>
     <ul class="history-list" id="history-list"></ul>
   </dialog>
+  <dialog class="editor-dialog reconcile-dialog" id="reconcile-dialog" aria-labelledby="reconcile-title" aria-describedby="reconcile-description">
+    <div class="dialog-header">
+      <h2 id="reconcile-title" data-en="This file has changed on disk">ファイルがディスク上で変わっています</h2>
+    </div>
+    <p class="dialog-description" id="reconcile-description"></p>
+    <p class="reconcile-file" id="reconcile-file"></p>
+    <div class="dialog-actions reconcile-actions">
+      <button type="button" class="tool-button" id="reconcile-keep" data-en="Keep editing my draft">下書きを残す</button>
+      <button type="button" class="tool-button" id="reconcile-disk" data-en="Open the version on disk">ディスクの内容を開く</button>
+      <button type="button" class="tool-button primary-button" id="reconcile-both" data-en="Keep both (recommended)">両方残す（おすすめ）</button>
+    </div>
+  </dialog>
 __TABLE_DIALOG__
 __REFERENCE_DIALOG__
   <template id="sample-en" data-filename="First notes.md"><pre>
@@ -270,6 +282,7 @@ The preview updates as you type.
   <noscript><p class="noscript" data-en="Enable JavaScript in your browser to use the editor.">エディタを使うには、ブラウザの JavaScript を有効にしてください。</p></noscript>
   <script>__I18N__</script>
   <script>__MARKDOWN__</script>
+  <script>__RECONCILE__</script>
   <script>__EDITOR__</script>
   <script>__NAVIGATION__</script>
   <script>__EDIT_TOOLS__</script>
