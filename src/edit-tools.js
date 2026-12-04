@@ -447,3 +447,221 @@
   });
   updateTableLabels();
 })();
+
+(() => {
+  'use strict';
+
+  // "Fix notation" (記法お直し): an explicit, user-invoked repair pass.
+  //
+  // The parser is spec-correct: "**TEXT **" is not bold in CommonMark,
+  // because a closing marker preceded by a space cannot close emphasis.
+  // Nothing is auto-corrected while typing. This command is the one place
+  // where the editor rewrites notation the user already wrote, and only
+  // when the user asks for it: it repairs the selection, or the whole
+  // document when nothing is selected.
+  //
+  // Hard rules:
+  //  - Fenced code blocks, indented code blocks, and inline code spans are
+  //    never rewritten. Code that contains "**" is content, not notation.
+  //  - Backtick pairs are code spans, so their inner spaces are content
+  //    too; they are protected, not "repaired". (The toolbar code command
+  //    is covered on the generator side instead: it pads deliberately,
+  //    which renders correctly.)
+  //  - Emphasis pairs that span a code span are left alone; only pairs
+  //    that sit entirely in plain text are repaired.
+  //  - The whole repair is a single editRange call, so it is a single
+  //    undo step.
+
+  const { source, editRange, showEditor, announce } = window.markdownEditor;
+  const { text: t } = window.editorI18n;
+  const button = document.querySelector('#fixup-button');
+  let numbers = new Intl.NumberFormat(window.editorI18n.language);
+
+  const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+  function fenceOf(line) {
+    const match = line.match(FENCE_OPEN);
+    if (!match) return null;
+    // The info string of a backtick fence cannot itself contain backticks.
+    if (match[1][0] === '`' && match[2].includes('`')) return null;
+    return { marker: match[1][0], length: match[1].length };
+  }
+
+  function isFenceClose(line, fence) {
+    const match = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+    return Boolean(match) && match[1][0] === fence.marker && match[1].length >= fence.length;
+  }
+
+  // Marks the lines that must not be rewritten (fenced code, its fences,
+  // and indented code blocks), and reports a fence still open at the end.
+  function scanProtected(lines, initiallyInFence = null) {
+    const protectedLines = new Array(lines.length).fill(false);
+    let fence = initiallyInFence;
+    let indented = false;
+    for (const [index, line] of lines.entries()) {
+      if (fence) {
+        protectedLines[index] = true;
+        if (isFenceClose(line, fence)) fence = null;
+        indented = false;
+        continue;
+      }
+      const opened = fenceOf(line);
+      if (opened) {
+        fence = opened;
+        protectedLines[index] = true;
+        indented = false;
+        continue;
+      }
+      if (/^(?: {4,}|\t)/.test(line) && (index === 0 || indented || lines[index - 1].trim() === '')) {
+        // An indented line after a blank line (or another indented line)
+        // is an indented code block; leave its content alone.
+        protectedLines[index] = true;
+        indented = true;
+        continue;
+      }
+      indented = false;
+    }
+    return { protectedLines, unclosed: fence };
+  }
+
+  // Splits a line into plain-text and inline-code segments. Only matched
+  // backtick pairs form a code span; an unmatched run is literal text.
+  function splitCodeSpans(line) {
+    const segments = [];
+    let plain = '';
+    let index = 0;
+    while (index < line.length) {
+      if (line[index] !== '`') {
+        plain += line[index];
+        index += 1;
+        continue;
+      }
+      let runEnd = index;
+      while (runEnd < line.length && line[runEnd] === '`') runEnd += 1;
+      const run = line.slice(index, runEnd);
+      const close = line.indexOf(run, runEnd);
+      const after = close === -1 ? undefined : line[close + run.length];
+      if (close === -1 || line[close - 1] === '`' || after === '`') {
+        plain += run;
+        index = runEnd;
+        continue;
+      }
+      if (plain) segments.push({ code: false, text: plain });
+      plain = '';
+      segments.push({ code: true, text: line.slice(index, close + run.length) });
+      index = close + run.length;
+    }
+    if (plain) segments.push({ code: false, text: plain });
+    return segments;
+  }
+
+  // Moves edge whitespace of an emphasis pair outside its markers, e.g.
+  // "** TEXT **" -> " **TEXT** ". Returns null when there is nothing to
+  // repair (no edge whitespace, or the content is only whitespace).
+  function moveWhitespaceOutside(lead, core, trail, marker) {
+    if (!core.trim() || core !== core.trim()) return null;
+    if (!lead && !trail) return null;
+    return `${lead}${marker}${core}${marker}${trail}`;
+  }
+
+  function repairPlainSegment(segment, { listLine }) {
+    let count = 0;
+    let text = segment.replace(/\[([^\]\n]*)\][ \t]+\(/g, (whole, label) => {
+      count += 1;
+      return `[${label}](`;
+    });
+    text = text.replace(/\*\*([ \t]*)([^*\n]+?)([ \t]*)\*\*/g, (whole, lead, core, trail) => {
+      const fixed = moveWhitespaceOutside(lead, core, trail, '**');
+      if (fixed === null) return whole;
+      count += 1;
+      return fixed;
+    });
+    text = text.replace(/~~([ \t]*)([^~\n]+?)([ \t]*)~~/g, (whole, lead, core, trail) => {
+      const fixed = moveWhitespaceOutside(lead, core, trail, '~~');
+      if (fixed === null) return whole;
+      count += 1;
+      return fixed;
+    });
+    if (!listLine) {
+      // A line starting with "* " is a list item; its asterisk is a bullet,
+      // not an emphasis marker, so single-asterisk pairs are skipped there.
+      text = text.replace(/(^|[^*\n])\*([ \t]*)([^*\n]+?)([ \t]*)\*(?!\*)/g,
+        (whole, prefix, lead, core, trail) => {
+          const fixed = moveWhitespaceOutside(lead, core, trail, '*');
+          if (fixed === null) return whole;
+          count += 1;
+          return prefix + fixed;
+        });
+    }
+    return { text, count };
+  }
+
+  function repairNotation(text, { closeFence = false, initiallyInFence = null } = {}) {
+    const lines = text.split('\n');
+    const { protectedLines, unclosed } = scanProtected(lines, initiallyInFence);
+    let count = 0;
+    const repaired = lines.map((line, index) => {
+      if (protectedLines[index] || !line) return line;
+      let fixed = line;
+      // A heading marker with no space after it ("#見出し") is a paragraph
+      // in CommonMark. This is only repaired here, on the user's explicit
+      // request, because the intent (heading vs. literal "#text") is
+      // otherwise ambiguous.
+      fixed = fixed.replace(/^([ \t]{0,3})(#{1,6})(?![#\s])(\S)/, (whole, indent, hashes, first) => {
+        count += 1;
+        return `${indent}${hashes} ${first}`;
+      });
+      const listLine = /^[ \t]{0,3}\*[ \t]/.test(fixed);
+      fixed = splitCodeSpans(fixed).map(segment => {
+        if (segment.code) return segment.text;
+        const result = repairPlainSegment(segment.text, { listLine });
+        count += result.count;
+        return result.text;
+      }).join('');
+      return fixed;
+    });
+    let result = repaired.join('\n');
+    if (closeFence && unclosed) {
+      // Only a whole-document repair may close a fence: within a selection
+      // the fence might legitimately close below the selection.
+      if (!result.endsWith('\n')) result += '\n';
+      result += unclosed.marker.repeat(unclosed.length);
+      count += 1;
+    }
+    return { text: result, count };
+  }
+
+  function fenceStateBefore(offset) {
+    const before = source.value.slice(0, offset);
+    const { unclosed } = scanProtected(before.split('\n'));
+    return unclosed;
+  }
+
+  function fixNotation() {
+    showEditor();
+    const { selectionStart, selectionEnd, value } = source;
+    const hasSelection = selectionEnd > selectionStart;
+    const start = hasSelection ? selectionStart : 0;
+    const end = hasSelection ? selectionEnd : value.length;
+    const { text: fixed, count } = repairNotation(value.slice(start, end), {
+      closeFence: !hasSelection,
+      initiallyInFence: hasSelection ? fenceStateBefore(start) : null,
+    });
+    if (!count) {
+      announce(t('直すところはありませんでした。', 'Nothing to fix.'));
+      return;
+    }
+    editRange(start, end, fixed, start, start + fixed.length);
+    const total = numbers.format(count);
+    announce(count === 1
+      ? t('1 件を直しました。', 'Fixed 1 item.')
+      : t(`${total} 件を直しました。`, `Fixed ${total} items.`));
+  }
+
+  button.addEventListener('click', fixNotation);
+  document.addEventListener('editor:language', () => {
+    numbers = new Intl.NumberFormat(window.editorI18n.language);
+  });
+  // Exposed for the test suite; the repair itself is a pure function.
+  window.markdownNotationFix = { repairNotation };
+})();

@@ -42,6 +42,7 @@
     <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-2"/></symbol>
     <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7zm10-2h1"/></symbol>
     <symbol id="icon-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.7 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.7-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+    <symbol id="icon-fix" viewBox="0 0 24 24"><path d="m5.5 18.5 9-9M14.5 3.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2zM19 10.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5zM5.5 3.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5L5 4.8l.5-1.3z"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -145,6 +146,9 @@
           </button>
           <button class="workspace-tool" type="button" id="table-button" aria-haspopup="dialog" aria-controls="table-dialog" title="Markdownの表を作成・編集" data-en-title="Insert or edit a Markdown table">
             <svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><span data-en="Table">表</span>
+          </button>
+          <button class="workspace-tool" type="button" id="fixup-button" title="描画されない記法を直す" data-en-title="Fix notation that does not render">
+            <svg class="icon" aria-hidden="true"><use href="#icon-fix"></use></svg><span data-en="Fix notation">記法お直し</span>
           </button>
         </div>
       </div>

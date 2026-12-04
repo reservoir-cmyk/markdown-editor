@@ -917,17 +917,33 @@
     const before = value.slice(0, start);
     const after = value.slice(end);
     const oddAsterisks = (text, pattern) => ((text.match(pattern)?.[0].length ?? 0) % 2) === 1;
-    const selectedItalic = left !== '*' || (oddAsterisks(selected, /^\*+/) && oddAsterisks(selected, /\*+$/));
+    // Whitespace at the edges of a selection must stay outside the markers:
+    // "**TEXT **" can never render, because a closing marker preceded by a
+    // space is not a closing marker in CommonMark. Split the selection into
+    // its edge whitespace and its core, and wrap only the core.
+    const edge = selected.match(/^[ \t]*/)[0];
+    const rest = selected.slice(edge.length);
+    const trailing = rest.match(/[ \t]*$/)[0];
+    const core = rest.slice(0, rest.length - trailing.length);
+    const selectedItalic = left !== '*' || (oddAsterisks(core, /^\*+/) && oddAsterisks(core, /\*+$/));
     const adjacentItalic = left !== '*' || (oddAsterisks(before, /\*+$/) && oddAsterisks(after, /^\*+/));
-    if (selectedItalic && selected.length >= left.length + right.length
-      && selected.startsWith(left) && selected.endsWith(right)) {
-      const inner = selected.slice(left.length, selected.length - right.length);
-      editRange(start, end, inner, start, start + inner.length);
+    if (selectedItalic && core.length >= left.length + right.length
+      && core.startsWith(left) && core.endsWith(right)) {
+      const inner = core.slice(left.length, core.length - right.length);
+      editRange(start, end, edge + inner + trailing, start + edge.length, start + edge.length + inner.length);
     } else if (adjacentItalic && before.endsWith(left) && after.startsWith(right)) {
       editRange(start - left.length, end + right.length, selected, start - left.length, end - left.length);
+    } else if (selected && !core) {
+      // A selection of only whitespace has nothing to wrap. Wrapping it
+      // would produce markers around spaces, which do not render either,
+      // so the command does nothing.
+      return;
     } else {
-      const text = selected || placeholder;
-      editRange(start, end, `${left}${text}${right}`, start + left.length, start + left.length + text.length);
+      const text = core || placeholder;
+      const lead = selected ? edge : '';
+      const trail = selected ? trailing : '';
+      editRange(start, end, `${lead}${left}${text}${right}${trail}`,
+        start + lead.length + left.length, start + lead.length + left.length + text.length);
     }
   }
 
